@@ -1,0 +1,53 @@
+<%- include('../partials/head') %>
+
+<div class="page-head">
+  <div>
+    <h1>Pay pazarı</h1>
+    <div class="sub">Çıkan ortağın payını devralarak giriş yapılır — giriş ve çıkış birbirini besler, kasa boşalmaz</div>
+  </div>
+</div>
+
+<div class="alert info">
+  Buradaki paylar <strong>şirket tarafından değil, ayrılan ortak tarafından</strong> satılır.
+  Fiyat, güncel değerlemedeki birim pay değeridir: <strong><%= money(unit) %> TL</strong> — pazarlık yoktur (Madde 4).
+  Devir, yönetim kurulu onayından sonra ilk pencerede tamamlanır
+  <% if (windows[0]) { %>(<%= windows[0].label %>: <%= fmtDate(windows[0].opens_at) %> – <%= fmtDate(windows[0].closes_at) %>)<% } %>.
+</div>
+
+<div class="card">
+  <div class="card-head"><h2>Açık ilanlar</h2><div class="spacer"></div>
+    <span class="badge">Yıllık tavandan kalan: <%= int(cap.remaining) %> pay</span></div>
+  <% if (listings.length === 0) { %>
+    <div class="empty">Şu anda devre açık pay yok.</div>
+  <% } else { %>
+  <div class="table-scroll"><table>
+    <thead><tr><th>#</th><th>Satıcı</th><th class="num">Pay</th><th class="num">Tutar</th>
+      <th>İhbar bitişi</th><th>Durum</th><th>Alıcı</th><th></th></tr></thead>
+    <tbody>
+      <% listings.forEach(function (t) { %>
+      <tr>
+        <td class="mono">#<%= t.id %></td>
+        <td><%= t.seller_name %><%= t.seller_id === user.id ? ' (siz)' : '' %></td>
+        <td class="num"><%= int(t.shares) %></td>
+        <td class="num"><%= money(t.shares * (t.unit_price || unit)) %> TL</td>
+        <td><%= fmtDate(t.notice_end_at) %></td>
+        <td><span class="badge <%= label('transfer', t.status).cls %>"><%= label('transfer', t.status).text %></span></td>
+        <td><%= t.buyer_name || '—' %></td>
+        <td>
+          <% if (t.status === 'listed' && t.seller_id !== user.id) { %>
+            <form method="post" action="/panel/pazar/<%= t.id %>/talep"
+                  data-confirm="Bu payı devralmak için talep göndereceksiniz. Yönetim kurulu onayına sunulacak. Devam?">
+              <button class="btn sm primary" type="submit">Devralmak istiyorum</button>
+            </form>
+          <% } else if (t.status === 'notice') { %>
+            <span class="hint">İhbar süresi dolmadan pazara açılmaz</span>
+          <% } %>
+        </td>
+      </tr>
+      <% }) %>
+    </tbody>
+  </table></div>
+  <% } %>
+</div>
+
+<%- include('../partials/foot') %>

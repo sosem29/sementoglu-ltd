@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %> · <%= settings.company_name %></title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%231f6feb'/><text x='16' y='23' font-size='18' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'>O</text></svg>">
+</head>
+<%
+  const isAt = (p) => path === p || path.startsWith(p + '/');
+  const cls = (p) => (isAt(p) ? 'active' : '');
+%>
+<body>
+<div class="demo-flag">DEMO — gerçek para transferi yapılmaz. Kurallar ortaklar sözleşmesi taslağına göre uygulanır, hukuki tavsiye değildir.</div>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="/"><span class="dot"></span>
+      <span><%= settings.company_name %><br><small><%= settings.company_type %> · Ortaklık Takip</small></span>
+    </a>
+    <nav class="main">
+      <% if (user && user.role === 'admin') { %>
+        <a href="/admin" class="<%= path === '/admin' ? 'active' : '' %>">Özet</a>
+        <a href="/admin/uyeler" class="<%= cls('/admin/uyeler') %>">Üyeler</a>
+        <a href="/admin/dekontlar" class="<%= cls('/admin/dekontlar') %>">Dekontlar</a>
+        <a href="/admin/makineler" class="<%= cls('/admin/makineler') %>">Makineler</a>
+        <a href="/admin/isler" class="<%= cls('/admin/isler') %>">İşler</a>
+        <a href="/admin/degerleme" class="<%= cls('/admin/degerleme') %>">Değerleme</a>
+        <a href="/admin/dagitim" class="<%= cls('/admin/dagitim') %>">Kâr Dağıtımı</a>
+        <a href="/admin/cikislar" class="<%= cls('/admin/cikislar') %>">Çıkışlar</a>
+        <a href="/admin/duyurular" class="<%= cls('/admin/duyurular') %>">Duyurular</a>
+        <a href="/admin/ayarlar" class="<%= cls('/admin/ayarlar') %>">Ayarlar</a>
+      <% } else if (user) { %>
+        <a href="/panel" class="<%= path === '/panel' ? 'active' : '' %>">Panel</a>
+        <a href="/panel/yatirim" class="<%= path === '/panel/yatirim' ? 'active' : '' %>">Para Gönder</a>
+        <a href="/panel/yatirimlarim" class="<%= path === '/panel/yatirimlarim' ? 'active' : '' %>">Yatırımlarım</a>
+        <a href="/panel/makineler" class="<%= cls('/panel/makineler') %>">Makineler</a>
+        <a href="/panel/isler" class="<%= cls('/panel/isler') %>">İşler</a>
+        <a href="/panel/pay-defteri" class="<%= cls('/panel/pay-defteri') %>">Pay Defteri</a>
+        <a href="/panel/kar-paylari" class="<%= cls('/panel/kar-paylari') %>">Kâr Payları</a>
+        <a href="/panel/pazar" class="<%= cls('/panel/pazar') %>">Pay Pazarı</a>
+        <a href="/panel/cikis" class="<%= cls('/panel/cikis') %>">Çıkış Talebi</a>
+      <% } %>
+      <a href="/kurallar" class="<%= path === '/kurallar' ? 'active' : '' %>">Kurallar</a>
+      <% if (user) { %>
+        <form method="post" action="/cikis" style="display:inline">
+          <button class="btn sm" type="submit" title="<%= user.name %> · <%= user.email %>">Oturumu kapat</button>
+        </form>
+      <% } else { %>
+        <a href="/giris">Giriş</a>
+        <a class="btn sm primary" href="/kayit">Üye Ol</a>
+      <% } %>
+    </nav>
+  </div>
+</header>
+<main class="<%= typeof narrow !== 'undefined' && narrow ? 'narrow' : 'wrap' %>">
+<% if (flash) { %><div class="alert <%= flash.type %>"><%= flash.text %></div><% } %>

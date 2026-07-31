@@ -1,0 +1,67 @@
+<%- include('partials/head') %>
+
+<div class="card" style="background:linear-gradient(135deg,var(--brand-soft),var(--surface));border-color:var(--brand)">
+  <h1 style="font-size:1.9rem">Ortaklık Takip Platformu</h1>
+  <p style="max-width:62ch;color:var(--muted);font-size:1rem">
+    Kapalı çevre içinde, ilan ve reklam yapılmadan yürüyen bir anonim şirket ortaklığının
+    takip ekranı. Para girişini dekontla belgelendirir, payı pay defterine işler,
+    makinelerin doluluğunu gösterir, çıkış kurallarını kendisi denetler.
+  </p>
+  <div class="btn-row" style="margin-top:1rem">
+    <a class="btn primary" href="/kayit">Üye Ol</a>
+    <a class="btn" href="/giris">Giriş Yap</a>
+    <a class="btn" href="/kurallar">Ortaklık Kurallarını Oku</a>
+  </div>
+</div>
+
+<div class="grid g4" style="margin-bottom:1rem">
+  <div class="stat">
+    <div class="label">Makine</div>
+    <div class="value"><%= stats.machines %></div>
+    <div class="foot"><%= stats.active %> aktif</div>
+  </div>
+  <div class="stat">
+    <div class="label">İş yapan makine</div>
+    <div class="value"><%= stats.running %></div>
+    <div class="foot">şu an tezgâhta iş var</div>
+  </div>
+  <div class="stat">
+    <div class="label">Ortalama doluluk</div>
+    <div class="value"><%= stats.utilization.toFixed(0) %><small>%</small></div>
+    <div class="foot">planlanan saat / kapasite</div>
+  </div>
+  <div class="stat">
+    <div class="label">Ortak sayısı</div>
+    <div class="value"><%= stats.partners %></div>
+    <div class="foot">tavan <%= entry.max %> kişi</div>
+  </div>
+</div>
+
+<div class="grid g2">
+  <div class="card">
+    <h2>Bu platform ne yapar?</h2>
+    <ul style="padding-left:1.1rem;color:var(--muted);font-size:.92rem">
+      <li><strong style="color:var(--text)">Para girişi:</strong> ortak şirketin IBAN'ını ve kendine özel referans kodunu görür, havaleyi yapar, dekontu yükler. Yönetim onaylayınca pay defterine pay işlenir.</li>
+      <li><strong style="color:var(--text)">Pay defteri:</strong> kimde kaç pay var, birim pay değeri nasıl hesaplandı, hepsi açık.</li>
+      <li><strong style="color:var(--text)">Makine ve iş takibi:</strong> kaç makine var, kaçı aktif iş yapıyor, doluluk oranı ne — ikinci makine kararının eşiği burada görünür.</li>
+      <li><strong style="color:var(--text)">Çıkış:</strong> şirket para vermez; pay başkasına devredilir. Bağlılık süresi, ihbar süresi, yıllık tavan ve pencere kuralları sistem tarafından denetlenir.</li>
+      <li><strong style="color:var(--text)">Kâr dağıtımı:</strong> yedek akçe → yenileme fonu → kurucu intifa payı → paylara oranla, sırayla ve otomatik.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Girişte bilmeniz gerekenler</h2>
+    <ul class="checks">
+      <li><span class="mark info">i</span><div><div class="t">Bu bir yatırım daveti değildir</div>
+        <div class="d">Ortaklık kapalı bir çevre içindedir. İlan, reklam, sosyal medya duyurusu yapılmaz; getiri vaadi verilmez.</div></div></li>
+      <li><span class="mark info">i</span><div><div class="t">Ortak sayısı sınırlıdır</div>
+        <div class="d"><%= entry.detail %></div></div></li>
+      <li><span class="mark info">i</span><div><div class="t">Para bağlanır</div>
+        <div class="d">Sermaye makineye gömülür. İlk 24 ay çıkış yoktur, sonrasında da çıkış ancak payın başka birine satılmasıyla olur.</div></div></li>
+      <li><span class="mark info">i</span><div><div class="t">Giriş fiyatı bellidir</div>
+        <div class="d">Güncel birim pay değeri <strong><%= money(stats.unit) %> TL</strong>. Bir sonraki değerlemeye kadar tüm giriş ve çıkışlar bu fiyattan yapılır.</div></div></li>
+    </ul>
+  </div>
+</div>
+
+<%- include('partials/foot') %>

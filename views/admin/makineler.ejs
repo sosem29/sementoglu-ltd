@@ -1,0 +1,81 @@
+<%- include('../partials/head') %>
+
+<div class="page-head">
+  <div><h1>Makine yönetimi</h1>
+    <div class="sub">Doluluk %<%= m.utilizationTarget %> eşiğini geçmeden yeni makine alınmaz — Madde 7</div></div>
+</div>
+
+<div class="grid g4" style="margin-bottom:1rem">
+  <div class="stat"><div class="label">Toplam</div><div class="value"><%= m.total %></div></div>
+  <div class="stat"><div class="label">Aktif</div><div class="value"><%= m.active %></div></div>
+  <div class="stat accent"><div class="label">İş yapan</div><div class="value"><%= m.withRunningJob %></div></div>
+  <div class="stat"><div class="label">Ort. doluluk</div>
+    <div class="value"><%= m.avgUtilization.toFixed(0) %><small>%</small></div></div>
+</div>
+
+<div class="card">
+  <div class="card-head"><h2>Yeni makine ekle</h2></div>
+  <form method="post" action="/admin/makineler">
+    <div class="row">
+      <div class="field"><label>Ad</label><input type="text" name="name" required placeholder="CNC Router 1"></div>
+      <div class="field"><label>Tip</label><input type="text" name="type" required placeholder="CNC Router"></div>
+      <div class="field"><label>Model</label><input type="text" name="model" placeholder="1325 ATC"></div>
+      <div class="field"><label>Durum</label>
+        <select name="status">
+          <option value="active">Aktif</option><option value="idle">Boşta</option>
+          <option value="maintenance">Bakımda</option><option value="planned">Planlanan</option>
+        </select></div>
+    </div>
+    <div class="row">
+      <div class="field"><label>Alım bedeli (TL)</label><input type="text" name="purchase_price" placeholder="250000"></div>
+      <div class="field"><label>Rayiç değer (TL)</label><input type="text" name="fair_value" placeholder="260000"></div>
+      <div class="field"><label>Alım tarihi</label><input type="date" name="purchase_date"></div>
+      <div class="field"><label>Aylık kapasite (saat)</label><input type="text" name="capacity_hours_month" value="200"></div>
+      <div class="field"><label>Konum</label><input type="text" name="location" placeholder="Atölye A"></div>
+    </div>
+    <button class="btn primary" type="submit">Makine ekle</button>
+  </form>
+</div>
+
+<% m.machines.forEach(function (x) { %>
+<div class="card">
+  <div class="card-head">
+    <h3><%= x.name %> <span class="hint">· <%= x.type %></span></h3>
+    <div class="spacer"></div>
+    <span class="badge <%= label('machine', x.status).cls %>"><%= label('machine', x.status).text %></span>
+    <span class="badge"><%= x.running %> devam eden iş</span>
+    <span class="badge">doluluk %<%= x.utilization.toFixed(0) %></span>
+  </div>
+  <form method="post" action="/admin/makineler">
+    <input type="hidden" name="id" value="<%= x.id %>">
+    <div class="row">
+      <div class="field"><label>Ad</label><input type="text" name="name" value="<%= x.name %>" required></div>
+      <div class="field"><label>Tip</label><input type="text" name="type" value="<%= x.type %>" required></div>
+      <div class="field"><label>Model</label><input type="text" name="model" value="<%= x.model || '' %>"></div>
+      <div class="field"><label>Durum</label>
+        <select name="status">
+          <% ['active','idle','maintenance','planned'].forEach(function (st) { %>
+          <option value="<%= st %>" <%= x.status === st ? 'selected' : '' %>><%= label('machine', st).text %></option>
+          <% }) %>
+        </select></div>
+    </div>
+    <div class="row">
+      <div class="field"><label>Alım bedeli</label><input type="text" name="purchase_price" value="<%= x.purchase_price %>"></div>
+      <div class="field"><label>Rayiç değer</label><input type="text" name="fair_value" value="<%= x.fair_value %>"></div>
+      <div class="field"><label>Alım tarihi</label><input type="date" name="purchase_date" value="<%= x.purchase_date || '' %>"></div>
+      <div class="field"><label>Kapasite (sa/ay)</label><input type="text" name="capacity_hours_month" value="<%= x.capacity_hours_month %>"></div>
+      <div class="field"><label>Konum</label><input type="text" name="location" value="<%= x.location || '' %>"></div>
+    </div>
+    <div class="field"><label>Not</label><input type="text" name="note" value="<%= x.note || '' %>"></div>
+    <div class="btn-row">
+      <button class="btn primary" type="submit">Kaydet</button>
+    </div>
+  </form>
+  <form method="post" action="/admin/makineler" data-confirm="Makine silinecek. İlişkili işler makinesiz kalır. Emin misiniz?" style="margin-top:.5rem">
+    <input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<%= x.id %>">
+    <button class="btn sm danger" type="submit">Sil</button>
+  </form>
+</div>
+<% }) %>
+
+<%- include('../partials/foot') %>

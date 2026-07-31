@@ -1,0 +1,65 @@
+<%- include('../partials/head') %>
+
+<div class="page-head">
+  <div>
+    <h1>Dekont onayı</h1>
+    <div class="sub">Onaylanan her dekont, tutar ÷ <strong><%= money(unit) %> TL</strong> kadar payı pay defterine işler
+      <%= valuation ? '(' + valuation.period_label + ')' : '' %></div>
+  </div>
+</div>
+
+<div class="alert info">
+  Onaylamadan önce banka hareketini kontrol edin: gönderen adı ve <strong>havale açıklamasındaki referans kodu</strong>
+  dekontla eşleşmeli. Onay geri alınamaz — pay defterine kayıt düşer ve ortağın <%= settings.lock_months %> aylık
+  bağlılık sayacı başlar.
+</div>
+
+<div class="card">
+  <% if (deposits.length === 0) { %>
+    <div class="empty">Henüz dekont yok.</div>
+  <% } else { %>
+  <div class="table-scroll"><table>
+    <thead><tr>
+      <th>#</th><th>Ortak</th><th>Referans</th><th>Gönderim</th><th class="num">Tutar</th>
+      <th class="num">Pay karşılığı</th><th>Durum</th><th>Dekont</th><th>İşlem</th>
+    </tr></thead>
+    <tbody>
+      <% deposits.forEach(function (d) { %>
+      <tr>
+        <td class="mono">#<%= d.id %></td>
+        <td><strong><%= d.name %></strong><br><span class="hint"><%= d.email %></span></td>
+        <td class="mono"><%= d.ref_code %></td>
+        <td><%= fmtDate(d.sent_at || d.created_at) %><br><span class="hint"><%= d.sender_name || '' %></span></td>
+        <td class="num"><strong><%= money(d.amount) %> TL</strong></td>
+        <td class="num">
+          <% if (d.status === 'approved') { %><%= int(d.shares_issued) %> pay<br>
+            <span class="hint">@ <%= money(d.unit_price) %> TL</span>
+          <% } else { %><span class="hint">≈ <%= int(Math.floor(d.amount / unit)) %> pay</span><% } %>
+        </td>
+        <td><span class="badge <%= label('deposit', d.status).cls %>"><%= label('deposit', d.status).text %></span>
+          <% if (d.admin_note) { %><br><span class="hint"><%= d.admin_note %></span><% } %></td>
+        <td><% if (d.receipt_path) { %><a href="/panel/dekont/<%= d.id %>" target="_blank">Aç</a><% } else { %>—<% } %></td>
+        <td>
+          <% if (d.status === 'pending') { %>
+            <form method="post" action="/admin/dekontlar/<%= d.id %>" style="min-width:200px"
+                  data-confirm="Dekont onaylanacak ve pay defterine işlenecek. Bu işlem geri alınamaz. Devam?">
+              <input type="hidden" name="action" value="approve">
+              <input type="text" name="admin_note" placeholder="Not (isteğe bağlı)" style="margin-bottom:.4rem">
+              <button class="btn sm ok" type="submit">Onayla ve pay tahsis et</button>
+            </form>
+            <form method="post" action="/admin/dekontlar/<%= d.id %>" style="margin-top:.3rem">
+              <input type="hidden" name="action" value="reject">
+              <button class="btn sm danger" type="submit">Reddet</button>
+            </form>
+          <% } else { %>
+            <span class="hint"><%= d.reviewed_at || '' %></span>
+          <% } %>
+        </td>
+      </tr>
+      <% }) %>
+    </tbody>
+  </table></div>
+  <% } %>
+</div>
+
+<%- include('../partials/foot') %>

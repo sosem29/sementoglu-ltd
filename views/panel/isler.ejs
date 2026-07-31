@@ -1,0 +1,53 @@
+<%- include('../partials/head') %>
+
+<div class="page-head">
+  <div>
+    <h1>İş emirleri</h1>
+    <div class="sub">Asıl darboğaz makine değil, iş bulmaktır — Madde 7</div>
+  </div>
+</div>
+
+<div class="grid g4" style="margin-bottom:1rem">
+  <div class="stat accent"><div class="label">Devam eden</div><div class="value"><%= m.jobs.running %></div>
+    <div class="foot"><%= m.withRunningJob %> makinede iş var</div></div>
+  <div class="stat"><div class="label">Sırada</div><div class="value"><%= m.jobs.queued %></div>
+    <div class="foot">planlanmış iş</div></div>
+  <div class="stat"><div class="label">Tamamlanan</div><div class="value"><%= m.jobs.done %></div>
+    <div class="foot">toplam iş emri</div></div>
+  <div class="stat"><div class="label">Üretilen ciro</div>
+    <div class="value"><%= money(m.jobs.revenue) %> <small>TL</small></div>
+    <div class="foot">maliyet <%= money(m.jobs.cost) %> TL · brüt <%= money(m.jobs.revenue - m.jobs.cost) %> TL</div></div>
+</div>
+
+<div class="card">
+  <% if (jobs.length === 0) { %>
+    <div class="empty">Henüz iş emri yok.</div>
+  <% } else { %>
+  <div class="table-scroll"><table>
+    <thead><tr>
+      <th>#</th><th>İş</th><th>Müşteri</th><th>Makine</th><th>Durum</th>
+      <th class="num">İlerleme</th><th class="num">Ciro</th><th>Termin</th>
+    </tr></thead>
+    <tbody>
+      <% jobs.forEach(function (j) {
+           const pct = j.hours_planned > 0 ? Math.min(100, (j.hours_done / j.hours_planned) * 100) : (j.status === 'done' ? 100 : 0); %>
+      <tr>
+        <td class="mono">#<%= j.id %></td>
+        <td><strong><%= j.title %></strong></td>
+        <td><%= j.customer || '—' %></td>
+        <td><%= j.machine_name || '—' %><% if (j.machine_type) { %><br><span class="hint"><%= j.machine_type %></span><% } %></td>
+        <td><span class="badge <%= label('job', j.status).cls %>"><%= label('job', j.status).text %></span></td>
+        <td class="num" style="min-width:130px">
+          <div class="bar-label"><span><%= int(j.hours_done) %>/<%= int(j.hours_planned) %> sa</span><span><%= pct.toFixed(0) %>%</span></div>
+          <div class="bar <%= j.status === 'done' ? 'ok' : '' %>"><span style="width:<%= pct.toFixed(1) %>%"></span></div>
+        </td>
+        <td class="num"><%= money(j.revenue) %> TL</td>
+        <td><%= j.due_at ? fmtDate(j.due_at) : '—' %></td>
+      </tr>
+      <% }) %>
+    </tbody>
+  </table></div>
+  <% } %>
+</div>
+
+<%- include('../partials/foot') %>

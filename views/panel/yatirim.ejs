@@ -1,0 +1,113 @@
+<%- include('../partials/head') %>
+
+<div class="page-head">
+  <div>
+    <h1>Para gönder</h1>
+    <div class="sub">Havaleyi yapın, dekontu yükleyin. Yönetim onayladığında paylarınız pay defterine işlenir.</div>
+  </div>
+</div>
+
+<div class="grid g2">
+  <div>
+    <div class="card">
+      <div class="card-head"><h2>1 · Parayı bu hesaba gönderin</h2></div>
+      <div class="iban-box">
+        <div style="font-size:.8rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;font-weight:600">IBAN</div>
+        <div class="iban"><%= s.iban %></div>
+        <button class="btn sm copy" type="button" data-copy="<%= s.iban.replace(/\s/g, '') %>">IBAN'ı kopyala</button>
+      </div>
+      <dl class="kv" style="margin-top:1rem">
+        <dt>Banka</dt><dd><%= s.bank_name %></dd>
+        <dt>Hesap sahibi</dt><dd><%= s.account_holder %></dd>
+        <dt>Para birimi</dt><dd><%= s.currency %></dd>
+      </dl>
+
+      <div class="alert warn" style="margin-top:1rem">
+        <strong>Havale açıklamasına mutlaka referans kodunuzu yazın:</strong><br>
+        <span class="mono" style="font-size:1.15rem;font-weight:700"><%= user.ref_code %></span>
+        <button class="btn sm copy" type="button" data-copy="<%= user.ref_code %>" style="margin-left:.5rem">Kopyala</button>
+        <div style="margin-top:.4rem;font-weight:400">Kod olmadan ödeme eşleştirilemez ve onay gecikir.</div>
+      </div>
+
+      <ul class="checks" style="margin-top:.5rem">
+        <li><span class="mark info">i</span><div><div class="t">Asgari yatırım: <%= money(min) %> TL</div>
+          <div class="d">Bu tutarın altındaki gönderimler pay tahsisine dönüşmez.</div></div></li>
+        <li><span class="mark info">i</span><div><div class="t">Giriş fiyatı sabittir: <%= money(unit) %> TL / pay</div>
+          <div class="d"><%= valuation ? valuation.period_label + ' değerlemesi geçerli. ' : '' %>Bir sonraki değerlemeye kadar tüm girişler bu fiyattan yapılır — Madde 4.</div></div></li>
+        <li><span class="mark <%= entry.ok ? 'pass' : 'fail' %>"><%= entry.ok ? '✓' : '✕' %></span>
+          <div><div class="t">Ortak sayısı tavanı</div><div class="d"><%= entry.detail %></div></div></li>
+        <li><span class="mark <%= window ? 'pass' : 'info' %>"><%= window ? '✓' : 'i' %></span>
+          <div><div class="t">Giriş penceresi</div><div class="d">
+            <%= window ? window.label + ' açık (' + fmtDate(window.opens_at) + ' – ' + fmtDate(window.closes_at) + ').'
+                       : 'Şu an pencere kapalı. Dekontunuzu şimdi yükleyebilirsiniz; pay tahsisi ilk pencerede yapılır: '
+                         + (windows[0] ? windows[0].label + ' (' + fmtDate(windows[0].opens_at) + ')' : '—') %>
+          </div></div></li>
+      </ul>
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <div class="card-head"><h2>2 · Dekontu yükleyin</h2></div>
+      <form method="post" action="/panel/yatirim" enctype="multipart/form-data">
+        <div class="field">
+          <label for="amount">Gönderilen tutar (TL)</label>
+          <input type="text" id="amount" name="amount" inputmode="decimal" required
+                 placeholder="örn. 50000" data-unit="<%= unit %>">
+          <div class="help">Karşılığı: <strong id="share-preview">—</strong>
+            (tutar ÷ <%= money(unit) %> TL, aşağı yuvarlanır)</div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="sender_name">Gönderen hesap sahibi</label>
+            <input type="text" id="sender_name" name="sender_name" value="<%= user.name %>">
+          </div>
+          <div class="field">
+            <label for="sent_at">Gönderim tarihi</label>
+            <input type="date" id="sent_at" name="sent_at" value="<%= new Date().toISOString().slice(0,10) %>">
+          </div>
+        </div>
+        <div class="field">
+          <label for="receipt">Dekont dosyası</label>
+          <input type="file" id="receipt" name="receipt" required accept="image/*,application/pdf">
+          <div class="help">JPG, PNG, WEBP veya PDF · en fazla 8 MB. Dekont yalnızca siz ve yönetim tarafından görülebilir.</div>
+        </div>
+        <button class="btn primary" type="submit" style="width:100%">Dekontu gönder</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Onay sonrası ne olur?</h2></div>
+      <ul class="timeline">
+        <li class="done"><strong>Dekont yüklendi</strong><br><span class="hint">Kayıt "onay bekliyor" durumuna geçer.</span></li>
+        <li class="now"><strong>Yönetim kontrolü</strong><br><span class="hint">Banka hareketi ile dekont eşleştirilir.</span></li>
+        <li><strong>Pay tahsisi</strong><br><span class="hint">Tutar ÷ birim pay değeri kadar pay, pay defterine işlenir.</span></li>
+        <li><strong>Bağlılık sayacı başlar</strong><br><span class="hint">İlk onaylı yatırım tarihinden itibaren <%= settings.lock_months %> ay.</span></li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<% if (deposits.length) { %>
+<div class="card">
+  <div class="card-head"><h2>Son gönderimlerim</h2><div class="spacer"></div>
+    <a class="btn sm" href="/panel/yatirimlarim">Tümü</a></div>
+  <div class="table-scroll"><table>
+    <thead><tr><th>#</th><th>Tarih</th><th class="num">Tutar</th><th>Durum</th><th class="num">Pay</th><th>Dekont</th></tr></thead>
+    <tbody>
+      <% deposits.slice(0, 5).forEach(function (d) { %>
+      <tr>
+        <td class="mono">#<%= d.id %></td>
+        <td><%= fmtDate(d.sent_at || d.created_at) %></td>
+        <td class="num"><%= money(d.amount) %> TL</td>
+        <td><span class="badge <%= label('deposit', d.status).cls %>"><%= label('deposit', d.status).text %></span></td>
+        <td class="num"><%= d.shares_issued ? int(d.shares_issued) : '—' %></td>
+        <td><a href="/panel/dekont/<%= d.id %>" target="_blank">Görüntüle</a></td>
+      </tr>
+      <% }) %>
+    </tbody>
+  </table></div>
+</div>
+<% } %>
+
+<%- include('../partials/foot') %>

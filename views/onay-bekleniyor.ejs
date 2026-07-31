@@ -1,0 +1,25 @@
+<%- include('partials/head', { narrow: true }) %>
+
+<div class="card">
+  <h1>Başvurunuz inceleniyor</h1>
+  <p class="hint">Merhaba <strong><%= user.name %></strong>,</p>
+  <p>
+    Üyelik başvurunuz yönetim kuruluna iletildi. Esas sözleşmedeki
+    <strong>bağlam hükmü</strong> gereği yeni ortakları yönetim kurulu onaylar —
+    bu, ortaklığın istenmeyen kişilere açılmasını engelleyen bir korumadır.
+  </p>
+  <p>Onaylandığınızda bu ekran otomatik olarak panele dönecek. Bu arada:</p>
+  <ul class="checks">
+    <li><span class="mark info">1</span><div><div class="t">Kuralları okuyun</div>
+      <div class="d"><a href="/kurallar">Ortaklık Kuralları</a> — özellikle bağlılık süresi, çıkış ve kâr dağıtımı maddeleri.</div></div></li>
+    <li><span class="mark info">2</span><div><div class="t">Referans kodunuz hazır</div>
+      <div class="d">Havale açıklamasına yazacağınız kod: <strong class="mono"><%= user.ref_code %></strong></div></div></li>
+    <li><span class="mark info">3</span><div><div class="t">Onaydan önce para göndermeyin</div>
+      <div class="d">Pay tahsisi ancak onaylı üyelik ve onaylı dekont ile yapılır.</div></div></li>
+  </ul>
+  <form method="post" action="/cikis" style="margin-top:1rem">
+    <button class="btn" type="submit">Oturumu kapat</button>
+  </form>
+</div>
+
+<%- include('partials/foot') %>

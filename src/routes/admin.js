@@ -392,6 +392,78 @@ router.get('/dagitim/:id', (req, res) => {
   res.render('admin/dagitim_detay', { title: d.period_label, d, lines });
 });
 
+// ---------------------------------------------------------------- ertelenmiş emek alacağı
+
+router.get('/emek-alacagi', (req, res) => {
+  const ledger = R.deferredLaborLedger();
+  const unit = R.unitValue();
+  res.render('admin/emek_alacagi', {
+    title: 'Ertelenmiş Emek Alacağı',
+    ledger,
+    unit,
+    preview: R.deferredToSharesPreview(ledger.totalOutstanding, unit),
+    previews: Object.fromEntries(
+      ledger.rows.map((r) => [r.user_id, R.deferredToSharesPreview(r.outstanding, unit)])
+    ),
+    history: db
+      .prepare(
+        `SELECT s.*, u.name FROM deferred_settlements s JOIN users u ON u.id = s.user_id
+          ORDER BY s.id DESC`
+      )
+      .all(),
+    gate: getNumber('gate_deferred_labor'),
+  });
+});
+
+router.post('/emek-alacagi', (req, res) => {
+  const b = req.body;
+  const u = db.prepare("SELECT * FROM users WHERE id = ? AND status='active'").get(b.user_id);
+  if (!u) return back(req, res, '/admin/emek-alacagi', 'err', 'Ortak bulunamadı.');
+
+  const row = R.deferredLaborLedger().rows.find((r) => r.user_id === u.id);
+  const outstanding = row ? row.outstanding : 0;
+  const amount = Math.min(num(b.amount) || outstanding, outstanding);
+  if (amount <= 0) return back(req, res, '/admin/emek-alacagi', 'err', 'Kapatılacak bakiye yok.');
+
+  if (b.method === 'shares') {
+    // Paya çevirme: şirketten nakit çıkmaz, yeni pay ihraç edilir.
+    // Toplam pay arttığı için diğer ortakların oranı seyrelir — bu bilinçli bir sonuçtur.
+    const unit = R.unitValue();
+    const p = R.deferredToSharesPreview(amount, unit);
+    if (p.shares <= 0)
+      return back(req, res, '/admin/emek-alacagi', 'err', `Tutar bir paydan küçük (birim pay ${R.money(unit)} TL).`);
+
+    const val = R.activeValuation();
+    const used = p.shares * unit; // küsurat bakiyede kalır
+    db.transaction(() => {
+      db.prepare(
+        `INSERT INTO share_ledger(user_id, qty, unit_price, kind, valuation_id, occurred_at, note)
+         VALUES(?,?,?,'issue',?,?,?)`
+      ).run(u.id, p.shares, unit, val ? val.id : null, R.today(), 'Ertelenmiş emek alacağının paya çevrilmesi');
+      db.prepare(
+        `INSERT INTO deferred_settlements(user_id, amount, method, shares, unit_price, approved_by, note)
+         VALUES(?,?,'shares',?,?,?,?)`
+      ).run(u.id, used, p.shares, unit, req.user.id, b.note || null);
+      // Emek karşılığı sermayeye eklenir; pay sayısı da artar, birim fiyat sabit kalır.
+      if (val) {
+        db.prepare('UPDATE valuations SET equity = equity + ?, total_shares = total_shares + ? WHERE id = ?')
+          .run(used, p.shares, val.id);
+      }
+    })();
+
+    log(req.user.id, 'deferred_to_shares', `${u.name} · ${R.money(used)} TL → ${R.int(p.shares)} pay`);
+    return back(req, res, '/admin/emek-alacagi', 'ok',
+      `${u.name} için ${R.money(used)} TL, ${R.int(p.shares)} paya çevrildi. Toplam pay ${R.int(p.sharesAfter)} oldu.`);
+  }
+
+  db.prepare(
+    `INSERT INTO deferred_settlements(user_id, amount, method, approved_by, note)
+     VALUES(?,?,'cash',?,?)`
+  ).run(u.id, amount, req.user.id, b.note || null);
+  log(req.user.id, 'deferred_paid_cash', `${u.name} · ${R.money(amount)} TL`);
+  back(req, res, '/admin/emek-alacagi', 'ok', `${u.name} için ${R.money(amount)} TL nakit ödendi olarak işlendi.`);
+});
+
 // ---------------------------------------------------------------- çıkışlar / devirler
 
 router.get('/cikislar', (req, res) => {

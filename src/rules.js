@@ -611,6 +611,65 @@ function accumulatedDeferredLabor() {
   return Number(r.n) || 0;
 }
 
+/**
+ * Kişi bazında ertelenmiş emek alacağı: birikmiş − kapatılmış.
+ * Kapatma ya nakit ödemeyle ya da o günkü birim pay değerinden paya çevirmeyle olur.
+ */
+function deferredLaborLedger() {
+  const accrued = db
+    .prepare(
+      `SELECT dl.user_id, u.name, COALESCE(SUM(dl.amount),0) AS accrued
+         FROM distribution_lines dl
+         JOIN distributions d ON d.id = dl.distribution_id
+         JOIN users u ON u.id = dl.user_id
+        WHERE dl.kind = 'deferred' AND d.status IN ('approved','paid')
+        GROUP BY dl.user_id`
+    )
+    .all();
+  const settled = db
+    .prepare('SELECT user_id, COALESCE(SUM(amount),0) AS settled FROM deferred_settlements GROUP BY user_id')
+    .all();
+  const byUser = new Map();
+  for (const a of accrued) byUser.set(a.user_id, { ...a, settled: 0 });
+  for (const s of settled) {
+    const row = byUser.get(s.user_id) || { user_id: s.user_id, name: '—', accrued: 0, settled: 0 };
+    row.settled = Number(s.settled) || 0;
+    byUser.set(s.user_id, row);
+  }
+  const rows = [...byUser.values()].map((r) => ({
+    ...r,
+    accrued: Number(r.accrued) || 0,
+    outstanding: Math.max(0, (Number(r.accrued) || 0) - (Number(r.settled) || 0)),
+  }));
+  return {
+    rows: rows.sort((a, b) => b.outstanding - a.outstanding),
+    totalAccrued: rows.reduce((a, r) => a + r.accrued, 0),
+    totalSettled: rows.reduce((a, r) => a + r.settled, 0),
+    totalOutstanding: rows.reduce((a, r) => a + r.outstanding, 0),
+  };
+}
+
+/**
+ * Ertelenmiş alacağın paya çevrilmesi — şirketten nakit çıkmaz, yeni pay ihraç edilir.
+ * Dikkat: bu işlem toplam pay sayısını artırır, yani diğer ortakların oranını seyreltir.
+ */
+function deferredToSharesPreview(amount, unitPrice = unitValue()) {
+  const price = Number(unitPrice) || 0;
+  const amt = Number(amount) || 0;
+  const shares = price > 0 ? Math.floor(amt / price) : 0;
+  const before = totalShares();
+  const after = before + shares;
+  return {
+    amount: amt,
+    unitPrice: price,
+    shares,
+    remainder: amt - shares * price,
+    sharesBefore: before,
+    sharesAfter: after,
+    dilutionPct: after > 0 ? (shares / after) * 100 : 0,
+  };
+}
+
 /** Geriye dönük uyumluluk: nakit çıkan ücret gideri. */
 function workingPartnerCostFor(months = 3) {
   return workingPartnerLabor(months).paid;
@@ -756,6 +815,8 @@ module.exports = {
   transferPricing,
   workingPartnerLabor,
   accumulatedDeferredLabor,
+  deferredLaborLedger,
+  deferredToSharesPreview,
   windowsForYear,
   upcomingWindows,
   currentWindow,

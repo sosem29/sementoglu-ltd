@@ -1,0 +1,128 @@
+<%- include('../partials/head') %>
+
+<div class="page-head">
+  <div><h1>Ertelenmiş emek alacağı</h1>
+    <div class="sub">Erken aşamada asgari ücretle çalışan ortakların biriken hakkı ·
+      ödeme eşiği <%= money(gate) %> TL</div></div>
+</div>
+
+<div class="grid g3" style="margin-bottom:1rem">
+  <div class="stat accent"><div class="label">Açık bakiye</div>
+    <div class="value"><%= money(ledger.totalOutstanding) %> <small>TL</small></div>
+    <div class="foot">henüz ödenmemiş / paya çevrilmemiş</div></div>
+  <div class="stat"><div class="label">Toplam birikmiş</div>
+    <div class="value"><%= money(ledger.totalAccrued) %> <small>TL</small></div>
+    <div class="foot">tüm dönemler</div></div>
+  <div class="stat"><div class="label">Kapatılan</div>
+    <div class="value"><%= money(ledger.totalSettled) %> <small>TL</small></div>
+    <div class="foot">nakit + paya çevrilen</div></div>
+</div>
+
+<div class="alert <%= phase.deferredPayable ? 'ok' : 'warn' %>">
+  <% if (phase.deferredPayable) { %>
+    <strong>Ödeme eşiği geçildi.</strong> Toplanan sermaye <%= money(phase.raised) %> TL.
+    Tutar yönetim kurulunca önerilir, ortaklarca onaylanır; sonra buradan kapatılır.
+  <% } else { %>
+    <strong>Ödeme eşiği henüz geçilmedi.</strong> Toplanan sermaye <%= money(phase.raised) %> TL,
+    eşik <%= money(gate) %> TL. Alacak birikmeye devam ediyor; erken kapatma yapılırsa
+    gerekçesi ortaklara açıklanmalı.
+  <% } %>
+</div>
+
+<div class="card">
+  <div class="card-head"><h2>Kişi bazında bakiye</h2><div class="spacer"></div>
+    <span class="badge">Birim pay <%= money(unit) %> TL</span></div>
+  <% if (ledger.rows.length === 0) { %>
+    <div class="empty">Henüz ertelenmiş alacak oluşmadı.</div>
+  <% } else { %>
+  <div class="table-scroll"><table>
+    <thead><tr>
+      <th>Ortak</th><th class="num">Birikmiş</th><th class="num">Kapatılan</th>
+      <th class="num">Açık bakiye</th><th class="num">Paya çevrilirse</th><th>İşlem</th>
+    </tr></thead>
+    <tbody>
+      <% ledger.rows.forEach(function (r) { const p = previews[r.user_id]; %>
+      <tr>
+        <td><strong><%= r.name %></strong></td>
+        <td class="num"><%= money(r.accrued) %></td>
+        <td class="num"><%= money(r.settled) %></td>
+        <td class="num"><strong><%= money(r.outstanding) %> TL</strong></td>
+        <td class="num">
+          <% if (p.shares > 0) { %>
+            <%= int(p.shares) %> pay<br>
+            <span class="hint">seyrelme %<%= p.dilutionPct.toFixed(2) %></span>
+          <% } else { %>—<% } %>
+        </td>
+        <td style="min-width:220px">
+          <% if (r.outstanding > 0) { %>
+          <details class="inline"><summary>Kapat</summary>
+            <form method="post" action="/admin/emek-alacagi"
+                  data-confirm="Alacak kapatılacak. Paya çevirme seçilirse yeni pay ihraç edilir ve diğer ortakların oranı seyrelir. Geri alınamaz. Devam?">
+              <input type="hidden" name="user_id" value="<%= r.user_id %>">
+              <div class="field"><label>Tutar (TL)</label>
+                <input type="text" name="amount" value="<%= r.outstanding.toFixed(2) %>">
+                <div class="help">Boş bırakılırsa bakiyenin tamamı.</div></div>
+              <div class="field"><label>Ödeme şekli</label>
+                <select name="method">
+                  <option value="shares">Paya çevir — şirketten nakit çıkmaz</option>
+                  <option value="cash">Nakit öde</option>
+                </select>
+                <div class="help">
+                  Paya çevirmede <%= int(p.shares) %> pay ihraç edilir
+                  (<%= money(unit) %> TL/pay), küsurat bakiyede kalır.
+                  Diğer ortakların oranı %<%= p.dilutionPct.toFixed(2) %> seyrelir.
+                </div></div>
+              <div class="field"><label>Not / karar no</label><input type="text" name="note"></div>
+              <button class="btn sm primary" type="submit">Kapat</button>
+            </form>
+          </details>
+          <% } else { %><span class="hint">Bakiye yok</span><% } %>
+        </td>
+      </tr>
+      <% }) %>
+    </tbody>
+  </table></div>
+  <% } %>
+</div>
+
+<div class="grid g2">
+  <div class="card">
+    <div class="card-head"><h2>Paya çevirme nasıl işliyor</h2></div>
+    <ul class="timeline">
+      <li class="done"><strong>1 · Tutar belirlenir</strong><br>
+        <span class="hint">Birikmiş bakiye kadar ya da yönetim kurulunun önerdiği kısım.</span></li>
+      <li class="done"><strong>2 · O günkü birim pay değerinden bölünür</strong><br>
+        <span class="hint">Bugün <%= money(unit) %> TL. Aşağı yuvarlanır, küsurat bakiyede kalır.</span></li>
+      <li class="done"><strong>3 · Yeni pay ihraç edilir</strong><br>
+        <span class="hint">Pay defterine işlenir, emek karşılığı özsermayeye eklenir.</span></li>
+      <li class="now"><strong>4 · Diğer ortakların oranı seyrelir</strong><br>
+        <span class="hint">Toplam pay arttığı için herkesin yüzdesi bir miktar düşer. Bu bilinçli bir sonuç:
+          nakit çıkmadan emek karşılanır, çalışan ortak daha büyük sahip olur.</span></li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Kapatma geçmişi</h2></div>
+    <% if (history.length === 0) { %>
+      <div class="empty">Henüz kapatma yapılmadı.</div>
+    <% } else { %>
+    <div class="table-scroll"><table>
+      <thead><tr><th>Tarih</th><th>Ortak</th><th>Şekil</th><th class="num">Tutar</th><th class="num">Pay</th></tr></thead>
+      <tbody>
+        <% history.forEach(function (h) { %>
+        <tr>
+          <td class="mono"><%= h.settled_at %></td>
+          <td><%= h.name %></td>
+          <td><span class="badge <%= h.method === 'shares' ? 'info' : 'ok' %>">
+            <%= h.method === 'shares' ? 'Paya çevrildi' : 'Nakit' %></span></td>
+          <td class="num"><%= money(h.amount) %></td>
+          <td class="num"><%= h.shares ? int(h.shares) : '—' %></td>
+        </tr>
+        <% }) %>
+      </tbody>
+    </table></div>
+    <% } %>
+  </div>
+</div>
+
+<%- include('../partials/foot') %>

@@ -83,6 +83,19 @@ ensureColumn('transfers', 'discount_pct', 'REAL NOT NULL DEFAULT 0');
 ensureColumn('transfers', 'seller_amount', 'REAL');
 ensureColumn('transfers', 'company_amount', 'REAL');
 
+// Ertelenmiş emek alacağının kapatılması: nakit ödeme ya da paya çevirme.
+db.exec(`CREATE TABLE IF NOT EXISTS deferred_settlements (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id     INTEGER NOT NULL REFERENCES users(id),
+  amount      REAL NOT NULL,
+  method      TEXT NOT NULL,              -- cash | shares
+  shares      INTEGER NOT NULL DEFAULT 0,
+  unit_price  REAL,
+  approved_by INTEGER REFERENCES users(id),
+  settled_at  TEXT NOT NULL DEFAULT (datetime('now')),
+  note        TEXT
+)`);
+
 function getSetting(key) {
   const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(key);
   return row ? row.value : DEFAULT_SETTINGS[key];

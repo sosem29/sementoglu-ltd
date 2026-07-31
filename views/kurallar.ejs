@@ -1,0 +1,181 @@
+<%- include('partials/head') %>
+
+<div class="page-head">
+  <div>
+    <h1>Ortaklık Kuralları</h1>
+    <div class="sub">Pay sahipleri sözleşmesi taslağı · platformdaki her ekran bu maddelere göre çalışır</div>
+  </div>
+</div>
+
+<div class="alert warn">
+  <strong>Uyarı:</strong> Bu metin bir çerçevedir, hukuki tavsiye değildir. Esas sözleşme, kurucu intifa senedi ve
+  bağlam hükmü şirketler hukuku bilen bir avukat tarafından kurgulanmalı; vergi ve değerleme tarafı için mali müşavir
+  görüşü alınmalıdır. Aşağıdaki maddeler avukata gitmeden önce ne istediğinizi netleştirmek içindir.
+</div>
+
+<div class="grid g2">
+<div>
+
+<div class="card rules-doc">
+  <h2><span class="num">Madde 1</span> — Likidite ve çıkış</h2>
+  <p>
+    Bu modelin en tehlikeli noktası: <em>"isteyen istediği zaman girer, isteyen istediği zaman çıkar"</em> ile
+    <em>"para makineye gömülü"</em> aynı anda olmaz. Sermaye CNC ve lazere yatırıldıysa kasada nakit yoktur;
+    üç ortak aynı anda çıkmak isterse makine satılamaz, iş durur. Bu modelin en yaygın öldüğü yer burasıdır.
+  </p>
+  <p><strong>Kural:</strong> Çıkış, şirketin ortağa para vermesi değil, <strong>payın başkasına satılmasıdır.</strong>
+    Şirket kendi payını satın alma yoluna gitmez (TTK gereği zaten sermayenin %10'unu aşamaz).
+    Ayrılmak isteyen ortağın payını ya mevcut ortaklar ya da yeni giren biri alır; şirket sadece
+    alıcı ile satıcıyı eşleştirir. Böylece giriş ve çıkış birbirini besler, kasa hiç boşalmaz.</p>
+
+  <h3>Üç fren</h3>
+  <ol>
+    <li><strong>Bağlılık süresi:</strong> İlk <strong><%= s.lock_months %> ay</strong> kimse çıkamaz.
+      Makineler bu sürede amortismanını bile bitirmiş olmaz.</li>
+    <li><strong>İhbar süresi:</strong> Çıkış için <strong><%= s.notice_months %> ay</strong> önceden bildirim.</li>
+    <li><strong>Yıllık tavan:</strong> Bir yılda özsermayenin en fazla <strong>%<%= s.annual_transfer_cap_pct %></strong>'si el değiştirebilir.</li>
+  </ol>
+  <p><strong>Pencere:</strong> Giriş ve çıkış "her an" değil, <strong>3 ayda bir</strong> belirli tarihlerde yapılır.</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Yaklaşan pencereler</th><th>Açılış</th><th>Kapanış</th></tr></thead>
+      <tbody>
+        <% windows.forEach(function (w) { %>
+        <tr><td><%= w.label %></td><td class="mono"><%= fmtDate(w.opens_at) %></td><td class="mono"><%= fmtDate(w.closes_at) %></td></tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card rules-doc">
+  <h2><span class="num">Madde 2</span> — Şirket tipi: Limited değil, Anonim</h2>
+  <p>
+    Limited şirkette pay devri = noter + genel kurul kararı + ticaret sicili tescili. Her ortak değişiminde
+    masraf ve haftalar demektir. Bu modelde devir her çeyrek olacağı için limited yapı altında kalınamaz.
+  </p>
+  <p>
+    <strong>Anonim Şirket</strong>'te nama yazılı pay senedi bastırılırsa devir =
+    <strong>ciro + teslim + pay defterine kayıt</strong>. Noter yok, tescil yok.
+    A.Ş. asgari sermayesi 250.000 TL; <%= money(s.initial_capital) %> TL başlangıç sermayesi bunu karşılar.
+  </p>
+  <p>
+    <strong>Bağlam hükmü:</strong> Esas sözleşmeye konur; yönetim kurulu istemediği kişiye pay devrini reddedebilir.
+    Aksi hâlde bir ortak payını istenmeyen birine satar ve bu şirkete dert olur.
+    Platformda her devir, yönetim kurulu onayı adımından geçmeden tamamlanamaz.
+  </p>
+</div>
+
+<div class="card rules-doc">
+  <h2><span class="num">Madde 3</span> — Kurucunun payı (organizasyon emeği)</h2>
+  <p>Kurucunun %10'u sermaye payıyla karıştırılmaz, ayrı tutulur. Üç kalem ayrı ayrı gerekçelendirilir:</p>
+  <ul>
+    <li><strong>Kurucu intifa senedi (TTK 348):</strong> Sermaye koymadan kâra ortak olma hakkı.
+      Kanuni tavanı dağıtılabilir kârın <strong>onda biri</strong>. A.Ş.'de yasaldır ve yeni ortak girdikçe sulanmaz.
+      Platformda uygulanan oran: <strong>%<%= s.founder_usufruct_pct %></strong>.</li>
+    <li><strong>Yönetim ücreti:</strong> Şirketi fiilen yöneten kişi maaş + prim alır.</li>
+    <li><strong>Normal pay:</strong> Koyduğu sermaye karşılığı, diğer ortaklarla aynı statüde.</li>
+  </ul>
+  <div class="alert warn" style="margin-bottom:0">
+    <strong>Önemli:</strong> İntifa senedi <strong>kuruluşta esas sözleşmeye yazılmalıdır.</strong>
+    Sonradan eklemek çok zordur.
+  </div>
+</div>
+
+<div class="card rules-doc">
+  <h2><span class="num">Madde 4</span> — Pay değeri nasıl hesaplanır</h2>
+  <p>Giriş ve çıkışta herkesin kabul edeceği tek bir formül olmazsa her devirde kavga çıkar.</p>
+  <p>Nominal <strong><%= money(s.nominal_share_value) %> TL</strong>'lik pay çıkarılır:
+     <%= money(s.initial_capital) %> TL = <%= int(Number(s.initial_capital) / Number(s.nominal_share_value)) %> pay.</p>
+  <p>Yılda bir (veya 6 ayda bir) birim pay değeri şöyle hesaplanır:</p>
+  <div class="iban-box" style="text-align:center">
+    <div class="mono" style="font-size:.95rem">
+      (Özsermaye + Ekipmanın rayiç değeri − Ekipmanın defter değeri) ÷ Toplam pay sayısı
+    </div>
+  </div>
+  <ul style="margin-top:.9rem">
+    <li>Ekipman değerlemesini <strong>bağımsız bir eksper</strong> yapar; ortaklar kendi aralarında tahmin etmez.</li>
+    <li>Bir sonraki değerlemeye kadar <strong>tüm giriş ve çıkışlar bu fiyattan</strong> olur. Basit, öngörülebilir, tartışmasız.</li>
+    <li>Sonuç: iş büyüdüyse geç gelen daha pahalıya girer, erken gelen kazanır. Doğrusu da budur.</li>
+  </ul>
+</div>
+
+</div>
+<div>
+
+<div class="card rules-doc">
+  <h2><span class="num">Madde 5</span> — Kâr dağıtımı</h2>
+  <p>
+    <strong>Aylık dağıtım yapılmaz.</strong> Sermaye yoğun bir işte aylık dağıtım hem hukuken zahmetlidir
+    (kâr payı avansı prosedürü) hem de nakit akışını öldürür. Dağıtım dönemi:
+    <strong><%= s.distribution_period %></strong>.
+  </p>
+  <p>Net kâr geldiğinde sırayla:</p>
+  <ul class="waterfall">
+    <li><span>1. Kanuni yedek akçe<span class="why">TTK 519 · sermayenin %<%= s.legal_reserve_cap_pct %>'sine ulaşana kadar</span></span><span class="n">%<%= s.legal_reserve_pct %></span></li>
+    <li><span>2. Yatırım / yenileme fonu<span class="why">Makine bozulur, yenisi gerekir — bu paraya dokunulmaz</span></span><span class="n">%<%= s.reserve_fund_pct %></span></li>
+    <li><span>3. Kurucu intifa payı<span class="why">TTK 348 tavanı: dağıtılabilir kârın 1/10'u</span></span><span class="n">%<%= s.founder_usufruct_pct %></span></li>
+    <li class="sum"><span>4. Kalan → paylara oranla dağıtım</span><span class="n">pro-rata</span></li>
+  </ul>
+  <h3 style="margin-top:1.2rem">Çalışan ortak / yatıran ortak ayrımı</h3>
+  <p>
+    Tezgâhın başında duran, iş takip eden, müşteri bulan ortak <strong>önce piyasa koşullarında maaşını alır</strong>;
+    kâr payı ondan sonra gelir. Maaş kâr payından önce gelen bir <em>giderdir</em>.
+  </p>
+  <div class="alert err" style="margin-bottom:0">
+    Bu baştan yazılmazsa 6 ay sonra <em>"ben çalışıyorum, sen evde oturuyorsun, aynı parayı alıyoruz"</em>
+    kavgası kesin çıkar. Çok ortaklı işlerin çoğu buradan dağılır.
+  </div>
+</div>
+
+<div class="card rules-doc">
+  <h2><span class="num">Madde 6</span> — Yasal sınır: izinsiz halka arz</h2>
+  <p>
+    <em>"İsteyen istediği zaman para koyar, gelir elde eder"</em> cümlesi dikkatli kurulmazsa
+    <strong>izinsiz halka arz / halktan para toplama</strong> suçuna girer. SPK izni olmadan yapılamaz, cezası ağırdır.
+  </p>
+  <p>Sınır kabaca şudur — güvenli tarafta kalmak için:</p>
+  <ul class="checks">
+    <li><span class="mark pass">✓</span><div><div class="t">Tanıdık, kapalı bir çevre içinde kalın</div>
+      <div class="d">Platform herkese açık bir yatırım sitesi değildir; üyelik yönetim kurulu onayına tabidir.</div></div></li>
+    <li><span class="mark fail">✕</span><div><div class="t">İlan, reklam, sosyal medya duyurusu yapmayın</div>
+      <div class="d">WhatsApp gruplarında duyurmak dahil.</div></div></li>
+    <li><span class="mark fail">✕</span><div><div class="t">"Şu kadar getiri" vaadi vermeyin</div>
+      <div class="d">Platform geçmiş dağıtımları gösterir, gelecek getiri taahhüt etmez.</div></div></li>
+    <li><span class="mark pass">✓</span><div><div class="t">Ortak sayısına tavan koyun</div>
+      <div class="d">Esas sözleşmeye yazılan tavan: <strong><%= s.max_partners %> ortak</strong>.
+        A.Ş.'de 500 pay sahibini geçerseniz otomatik halka açık sayılırsınız.</div></div></li>
+  </ul>
+</div>
+
+<div class="card rules-doc">
+  <h2><span class="num">Madde 7</span> — Yönetim ve işletme gerçekleri</h2>
+  <ul>
+    <li><strong>Sıralı makine alımı:</strong> <%= money(s.initial_capital) %> TL bu ekipman listesi için azdır.
+      Hepsini birden almaya kalkmayın: önce bir makine, nakit akışı otursun, sonra ikincisi.
+      <strong>Doluluk oranı %<%= s.target_utilization_pct %>'ı geçmeden ikinci makine alınmaz</strong> — platform bu eşiği ekranda gösterir.</li>
+    <li><strong>Karar mekanizması devredilir:</strong> <%= s.board_size %> kişilik yönetim kurulu seçilir.
+      <strong><%= money(s.board_solo_limit) %> TL</strong> altındaki kararları tek başına alabilirler.
+      Her şeyi tüm ortaklara sormaya kalkarsanız hiçbir şey olmaz.</li>
+    <li><strong>Asıl darboğaz makine değil, iş bulmaktır.</strong> Bu sektörde atıl kapasiteyle dolu atölye çoktur.
+      Ekipmana para bağlamadan önce elde en az 2–3 düzenli müşteri veya somut iş bağlantısı olmalıdır.</li>
+    <li><strong>10 ortak tek bir işletme için kalabalıktır.</strong> Ortak sayısı arttıkça karar hızı düşer.</li>
+  </ul>
+</div>
+
+<div class="card rules-doc">
+  <h2>Şimdi ne yapılmalı</h2>
+  <ol>
+    <li><strong>Pay sahipleri sözleşmesi:</strong> Yukarıdakilerin hepsi burada yazılı olacak.
+      Şirket kurulmadan önce herkes imzalar.</li>
+    <li><strong>Şirketler hukuku bilen avukat:</strong> Esas sözleşme + intifa senedi + bağlam hükmü
+      doğru kurgulanmalı; bunlar sonradan düzeltilemez.</li>
+    <li><strong>Mali müşavir:</strong> Kâr payı stopajı, ekipman amortismanı, KDV ve değerleme
+      formülünün muhasebeyle uyumu için.</li>
+  </ol>
+</div>
+
+</div>
+</div>
+
+<%- include('partials/foot') %>

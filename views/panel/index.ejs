@@ -1,0 +1,198 @@
+<%- include('../partials/head') %>
+
+<div class="page-head">
+  <div>
+    <h1>Merhaba, <%= user.name.split(' ')[0] %></h1>
+    <div class="sub">
+      <%= settings.company_name %> · Havale referans kodunuz:
+      <strong class="mono copy" data-copy="<%= user.ref_code %>" title="Kopyala"><%= user.ref_code %></strong>
+    </div>
+  </div>
+  <div class="spacer"></div>
+  <a class="btn primary" href="/panel/yatirim">Para gönder</a>
+</div>
+
+<% if (pendingDeposits > 0) { %>
+  <div class="alert warn"><%= pendingDeposits %> adet dekontunuz yönetim onayı bekliyor. Onaylanınca paylarınız pay defterine işlenecek.</div>
+<% } %>
+<% if (shares === 0) { %>
+  <div class="alert info">Henüz payınız yok. <a href="/panel/yatirim">Para gönderip dekont yükleyin</a>; yönetim onayladığında pay defterine işlenirsiniz.</div>
+<% } %>
+
+<div class="grid g4" style="margin-bottom:1rem">
+  <div class="stat accent">
+    <div class="label">Payım</div>
+    <div class="value"><%= int(shares) %></div>
+    <div class="foot">toplam <%= int(total) %> pay içinde %<%= stake.toFixed(2) %></div>
+  </div>
+  <div class="stat">
+    <div class="label">Payımın değeri</div>
+    <div class="value"><%= money(value) %> <small>TL</small></div>
+    <div class="foot">birim pay <%= money(unit) %> TL</div>
+  </div>
+  <div class="stat">
+    <div class="label">Yatırdığım</div>
+    <div class="value"><%= money(invested) %> <small>TL</small></div>
+    <div class="foot">onaylanmış dekont toplamı</div>
+  </div>
+  <div class="stat">
+    <div class="label">Aldığım kâr payı</div>
+    <div class="value"><%= money(dividendTotal) %> <small>TL</small></div>
+    <div class="foot">tüm dönemler</div>
+  </div>
+</div>
+
+<div class="grid g2">
+  <div class="card">
+    <div class="card-head">
+      <h2>Bağlılık süresi</h2>
+      <div class="spacer"></div>
+      <span class="badge <%= lock.locked ? 'warn' : 'ok' %>"><%= lock.locked ? 'Kilitli' : 'Serbest' %></span>
+    </div>
+    <% if (lock.noJoin) { %>
+      <p class="hint">İlk onaylı yatırımınızla birlikte <%= lock.lockMonths %> aylık sayaç başlayacak.</p>
+    <% } else { %>
+      <div class="bar-label">
+        <span><%= lock.monthsIn %> / <%= lock.lockMonths %> ay</span>
+        <span><%= lock.locked ? lock.monthsLeft + ' ay kaldı' : 'tamamlandı' %></span>
+      </div>
+      <div class="bar <%= lock.locked ? '' : 'ok' %>">
+        <span style="width:<%= Math.min(100, (lock.monthsIn / lock.lockMonths) * 100).toFixed(1) %>%"></span>
+      </div>
+      <p class="hint" style="margin-top:.7rem">
+        <%= lock.locked
+            ? fmtDate(lock.unlockAt) + ' tarihinden önce çıkış talebi açılamaz. Makineler bu sürede amortismanını bitirmiş olmaz.'
+            : fmtDate(lock.unlockAt) + ' itibarıyla bağlılık süreniz doldu. Çıkış için ' + settings.notice_months + ' ay ihbar süresi ve devir penceresi kuralları geçerli.' %>
+      </p>
+    <% } %>
+    <a class="btn sm" href="/panel/cikis" style="margin-top:.5rem">Çıkış kurallarını gör</a>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2>Atölye durumu</h2>
+      <div class="spacer"></div>
+      <a class="btn sm" href="/panel/makineler">Detay</a>
+    </div>
+    <dl class="kv">
+      <dt>Toplam makine</dt><dd><%= machines.total %></dd>
+      <dt>Aktif</dt><dd><%= machines.active %></dd>
+      <dt>Şu an iş yapan</dt><dd><%= machines.withRunningJob %></dd>
+      <dt>Boşta / bakımda</dt><dd><%= machines.idle %> / <%= machines.maintenance %></dd>
+      <dt>Devam eden iş</dt><dd><%= machines.jobs.running %></dd>
+      <dt>Sıradaki iş</dt><dd><%= machines.jobs.queued %></dd>
+    </dl>
+    <div class="bar-label" style="margin-top:.9rem">
+      <span>Doluluk (çalışabilir kapasite)</span>
+      <span><%= machines.avgUtilization.toFixed(0) %>% · hedef %<%= machines.utilizationTarget %></span>
+    </div>
+    <div class="bar <%= machines.avgUtilization >= machines.utilizationTarget ? 'ok' : 'warn' %>">
+      <span style="width:<%= machines.avgUtilization.toFixed(1) %>%"></span>
+    </div>
+    <p class="hint" style="margin-top:.6rem">
+      <%= machines.avgUtilization >= machines.utilizationTarget
+          ? 'Doluluk hedefin üzerinde — yeni makine yatırımı gündeme alınabilir.'
+          : 'Doluluk %' + machines.utilizationTarget + ' eşiğinin altında; kural gereği yeni makine alınmaz.' %>
+    </p>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2>Güncel değerleme</h2>
+      <div class="spacer"></div>
+      <a class="btn sm" href="/panel/pay-defteri">Pay defteri</a>
+    </div>
+    <% if (valuation) { %>
+      <dl class="kv">
+        <dt>Dönem</dt><dd><%= valuation.period_label %></dd>
+        <dt>Geçerlilik</dt><dd><%= fmtDate(valuation.effective_from) %></dd>
+        <dt>Özsermaye</dt><dd><%= money(valuation.equity) %> TL</dd>
+        <dt>Ekipman rayiç</dt><dd><%= money(valuation.equipment_fair_value) %> TL</dd>
+        <dt>Ekipman defter</dt><dd><%= money(valuation.equipment_book_value) %> TL</dd>
+        <dt>Toplam pay</dt><dd><%= int(valuation.total_shares) %></dd>
+        <dt><strong>Birim pay değeri</strong></dt><dd><strong><%= money(valuation.unit_value) %> TL</strong></dd>
+        <dt>Eksper</dt><dd><%= valuation.appraiser || '—' %></dd>
+      </dl>
+      <p class="hint" style="margin-top:.7rem">Bir sonraki değerlemeye kadar tüm giriş ve çıkışlar bu fiyattan yapılır.</p>
+    <% } else { %>
+      <div class="empty">Henüz değerleme girilmemiş.</div>
+    <% } %>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2>Kâr payı geçmişim</h2>
+      <div class="spacer"></div>
+      <a class="btn sm" href="/panel/kar-paylari">Tümü</a>
+    </div>
+    <% if (dividends.length === 0) { %>
+      <div class="empty">Henüz dağıtım yapılmadı.</div>
+    <% } else { %>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Dönem</th><th>Kalem</th><th class="num">Tutar</th></tr></thead>
+        <tbody>
+          <% dividends.forEach(function (d) { %>
+          <tr>
+            <td><%= d.period_label %></td>
+            <td><span class="badge <%= d.kind === 'dividend' ? 'info' : d.kind === 'usufruct' ? 'ok' : '' %>">
+              <%= d.kind === 'dividend' ? 'Kâr payı' : d.kind === 'usufruct' ? 'İntifa payı' : 'Ortak ücreti' %></span></td>
+            <td class="num"><%= money(d.amount) %> TL</td>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table></div>
+    <% } %>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Yaklaşan pencereler</h2></div>
+    <ul class="timeline">
+      <% windows.forEach(function (w, i) { %>
+        <li class="<%= i === 0 ? 'now' : '' %>">
+          <strong><%= w.label %></strong><br>
+          <span class="hint"><%= fmtDate(w.opens_at) %> – <%= fmtDate(w.closes_at) %></span>
+        </li>
+      <% }) %>
+    </ul>
+    <p class="hint" style="margin-top:.6rem">Giriş ve çıkış işlemleri yalnızca bu tarihlerde tamamlanır.</p>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2>Duyurular</h2>
+      <div class="spacer"></div>
+      <a class="btn sm" href="/panel/duyurular">Tümü</a>
+    </div>
+    <% if (announcements.length === 0) { %>
+      <div class="empty">Duyuru yok.</div>
+    <% } else { %>
+      <ul class="timeline">
+        <% announcements.forEach(function (a) { %>
+          <li class="done"><strong><%= a.title %></strong><br>
+            <span class="hint"><%= fmtDate(a.created_at) %></span></li>
+        <% }) %>
+      </ul>
+    <% } %>
+  </div>
+</div>
+
+<% if (myTransfers.length) { %>
+<div class="card">
+  <div class="card-head"><h2>Açık çıkış talebim</h2><div class="spacer"></div><a class="btn sm" href="/panel/cikis">Yönet</a></div>
+  <div class="table-scroll"><table>
+    <thead><tr><th>Pay</th><th>Durum</th><th>İhbar bitişi</th><th class="num">Birim fiyat</th></tr></thead>
+    <tbody>
+      <% myTransfers.forEach(function (t) { %>
+      <tr>
+        <td><%= int(t.shares) %></td>
+        <td><span class="badge <%= label('transfer', t.status).cls %>"><%= label('transfer', t.status).text %></span></td>
+        <td><%= fmtDate(t.notice_end_at) %></td>
+        <td class="num"><%= money(t.unit_price) %> TL</td>
+      </tr>
+      <% }) %>
+    </tbody>
+  </table></div>
+</div>
+<% } %>
+
+<%- include('../partials/foot') %>

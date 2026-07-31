@@ -1,0 +1,112 @@
+<%- include('../partials/head') %>
+
+<div class="page-head">
+  <div>
+    <h1>Yönetim özeti</h1>
+    <div class="sub"><%= settings.company_name %> · <%= settings.board_size %> kişilik yönetim kurulu ·
+      <%= money(settings.board_solo_limit) %> TL altı kararlar tek imzayla</div>
+  </div>
+</div>
+
+<% if (pendingUsers > 0 || pendingDeposits > 0 || openTransfers > 0) { %>
+<div class="alert warn">
+  <strong>Bekleyen işler:</strong>
+  <% if (pendingUsers > 0) { %><a href="/admin/uyeler"><%= pendingUsers %> üyelik başvurusu</a> · <% } %>
+  <% if (pendingDeposits > 0) { %><a href="/admin/dekontlar"><%= pendingDeposits %> dekont (<%= money(pendingDepositSum) %> TL)</a> · <% } %>
+  <% if (openTransfers > 0) { %><a href="/admin/cikislar"><%= openTransfers %> açık çıkış talebi</a><% } %>
+</div>
+<% } %>
+
+<div class="grid g4" style="margin-bottom:1rem">
+  <div class="stat accent"><div class="label">Toplanan sermaye</div>
+    <div class="value"><%= money(capitalRaised) %> <small>TL</small></div>
+    <div class="foot">onaylanmış dekontlar</div></div>
+  <div class="stat"><div class="label">Ortak sayısı</div><div class="value"><%= partners.length %></div>
+    <div class="foot">tavan <%= entry.max %> · <%= entry.remaining %> yer boş</div></div>
+  <div class="stat"><div class="label">Birim pay değeri</div>
+    <div class="value"><%= money(unit) %> <small>TL</small></div>
+    <div class="foot"><%= int(total) %> toplam pay</div></div>
+  <div class="stat"><div class="label">Makine / iş yapan</div>
+    <div class="value"><%= m.total %> / <%= m.withRunningJob %></div>
+    <div class="foot">ortalama doluluk %<%= m.avgUtilization.toFixed(0) %></div></div>
+</div>
+
+<div class="grid g2">
+  <div class="card">
+    <div class="card-head"><h2>Ortaklık dağılımı</h2><div class="spacer"></div>
+      <a class="btn sm" href="/admin/uyeler">Üyeler</a></div>
+    <% if (partners.length === 0) { %>
+      <div class="empty">Henüz pay sahibi yok.</div>
+    <% } else { %>
+    <div class="table-scroll"><table>
+      <thead><tr><th>Ortak</th><th class="num">Pay</th><th class="num">Oran</th><th class="num">Değer</th><th>Katılım</th></tr></thead>
+      <tbody>
+        <% partners.forEach(function (p) { %>
+        <tr>
+          <td><%= p.name %>
+            <% if (p.is_founder) { %><span class="badge ok">Kurucu</span><% } %>
+            <% if (p.is_working_partner) { %><span class="badge info">Çalışan</span><% } %></td>
+          <td class="num"><%= int(p.shares) %></td>
+          <td class="num"><%= total > 0 ? ((p.shares / total) * 100).toFixed(2) : '0.00' %>%</td>
+          <td class="num"><%= money(p.shares * unit) %> TL</td>
+          <td><%= p.joined_at ? fmtDate(p.joined_at) : '—' %></td>
+        </tr>
+        <% }) %>
+      </tbody>
+    </table></div>
+    <% } %>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Kural göstergeleri</h2></div>
+    <div class="bar-label"><span>Yıllık devir tavanı (%<%= cap.capPct %>)</span>
+      <span><%= int(cap.usedShares + cap.reservedShares) %> / <%= int(cap.capShares) %> pay</span></div>
+    <div class="bar <%= cap.usedPct > 85 ? 'err' : cap.usedPct > 60 ? 'warn' : 'ok' %>">
+      <span style="width:<%= Math.min(100, cap.usedPct).toFixed(1) %>%"></span></div>
+
+    <div class="bar-label" style="margin-top:1rem"><span>Ortak sayısı tavanı</span>
+      <span><%= entry.count %> / <%= entry.max %></span></div>
+    <div class="bar <%= entry.count / entry.max > .85 ? 'warn' : 'ok' %>">
+      <span style="width:<%= ((entry.count / entry.max) * 100).toFixed(1) %>%"></span></div>
+
+    <div class="bar-label" style="margin-top:1rem"><span>Doluluk (yeni makine eşiği %<%= m.utilizationTarget %>)</span>
+      <span><%= m.avgUtilization.toFixed(0) %>%</span></div>
+    <div class="bar <%= m.avgUtilization >= m.utilizationTarget ? 'ok' : 'warn' %>">
+      <span style="width:<%= m.avgUtilization.toFixed(1) %>%"></span></div>
+
+    <dl class="kv" style="margin-top:1.2rem">
+      <dt>Bağlılık süresi</dt><dd><%= settings.lock_months %> ay</dd>
+      <dt>İhbar süresi</dt><dd><%= settings.notice_months %> ay</dd>
+      <dt>Dağıtım dönemi</dt><dd><%= settings.distribution_period %></dd>
+      <dt>Kurucu intifa payı</dt><dd>%<%= settings.founder_usufruct_pct %></dd>
+      <dt>Yenileme fonu</dt><dd>%<%= settings.reserve_fund_pct %></dd>
+    </dl>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Yaklaşan pencereler</h2></div>
+    <ul class="timeline">
+      <% windows.forEach(function (w, i) { %>
+      <li class="<%= i === 0 ? 'now' : '' %>"><strong><%= w.label %></strong><br>
+        <span class="hint"><%= fmtDate(w.opens_at) %> – <%= fmtDate(w.closes_at) %></span></li>
+      <% }) %>
+    </ul>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Son işlemler</h2></div>
+    <% if (audit.length === 0) { %><div class="empty">Kayıt yok.</div><% } else { %>
+    <div class="table-scroll"><table>
+      <thead><tr><th>Tarih</th><th>Kim</th><th>İşlem</th><th>Detay</th></tr></thead>
+      <tbody>
+        <% audit.forEach(function (a) { %>
+        <tr><td class="mono"><%= a.created_at %></td><td><%= a.name || '—' %></td>
+          <td class="mono"><%= a.action %></td><td class="hint"><%= a.detail || '' %></td></tr>
+        <% }) %>
+      </tbody>
+    </table></div>
+    <% } %>
+  </div>
+</div>
+
+<%- include('../partials/foot') %>

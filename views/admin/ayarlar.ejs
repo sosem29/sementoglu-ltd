@@ -1,0 +1,100 @@
+<%- include('../partials/head') %>
+
+<div class="page-head">
+  <div><h1>Ayarlar</h1>
+    <div class="sub">Kurallar burada sayı olarak durur — madde değişirse kod değil, bu ekran değişir</div></div>
+</div>
+
+<form method="post" action="/admin/ayarlar">
+  <div class="grid g2">
+    <div class="card">
+      <div class="card-head"><h2>Şirket ve banka</h2></div>
+      <div class="field"><label>Şirket unvanı</label><input type="text" name="company_name" value="<%= s.company_name %>"></div>
+      <div class="field"><label>Şirket tipi</label><input type="text" name="company_type" value="<%= s.company_type %>"></div>
+      <div class="field"><label>Banka</label><input type="text" name="bank_name" value="<%= s.bank_name %>"></div>
+      <div class="field"><label>Hesap sahibi</label><input type="text" name="account_holder" value="<%= s.account_holder %>"></div>
+      <div class="field"><label>IBAN</label><input type="text" name="iban" value="<%= s.iban %>" class="mono">
+        <div class="help">Ortakların "Para gönder" ekranında gördüğü hesap.</div></div>
+      <div class="field"><label>Para birimi</label><input type="text" name="currency" value="<%= s.currency %>"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Madde 1 — Giriş / çıkış</h2></div>
+      <div class="row">
+        <div class="field"><label>Bağlılık süresi (ay)</label><input type="number" name="lock_months" value="<%= s.lock_months %>"></div>
+        <div class="field"><label>İhbar süresi (ay)</label><input type="number" name="notice_months" value="<%= s.notice_months %>"></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>Yıllık el değiştirme tavanı (%)</label>
+          <input type="number" name="annual_transfer_cap_pct" value="<%= s.annual_transfer_cap_pct %>"></div>
+        <div class="field"><label>Ortak sayısı tavanı</label><input type="number" name="max_partners" value="<%= s.max_partners %>">
+          <div class="help">Madde 6 · 30–50 arası önerilir</div></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>Pencere ayları</label><input type="text" name="window_months" value="<%= s.window_months %>">
+          <div class="help">Virgülle: 1,4,7,10 = üç ayda bir</div></div>
+        <div class="field"><label>Başlangıç günü</label><input type="number" name="window_day_start" value="<%= s.window_day_start %>"></div>
+        <div class="field"><label>Bitiş günü</label><input type="number" name="window_day_end" value="<%= s.window_day_end %>"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Madde 4 — Pay ve sermaye</h2></div>
+      <div class="row">
+        <div class="field"><label>Nominal pay değeri (TL)</label>
+          <input type="text" name="nominal_share_value" value="<%= s.nominal_share_value %>"></div>
+        <div class="field"><label>Başlangıç sermayesi (TL)</label>
+          <input type="text" name="initial_capital" value="<%= s.initial_capital %>">
+          <div class="help">A.Ş. asgari sermayesi 250.000 TL</div></div>
+      </div>
+      <div class="field"><label>Asgari yatırım (TL)</label><input type="text" name="min_investment" value="<%= s.min_investment %>"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Madde 5 — Kâr dağıtımı</h2></div>
+      <div class="row">
+        <div class="field"><label>Kanuni yedek akçe (%)</label>
+          <input type="number" name="legal_reserve_pct" value="<%= s.legal_reserve_pct %>"></div>
+        <div class="field"><label>Yedek akçe tavanı (sermayenin %'si)</label>
+          <input type="number" name="legal_reserve_cap_pct" value="<%= s.legal_reserve_cap_pct %>"></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>Yatırım / yenileme fonu (%)</label>
+          <input type="number" name="reserve_fund_pct" value="<%= s.reserve_fund_pct %>">
+          <div class="help">Önerilen aralık: 30–40</div></div>
+        <div class="field"><label>Kurucu intifa payı (%)</label>
+          <input type="number" name="founder_usufruct_pct" value="<%= s.founder_usufruct_pct %>" max="10">
+          <div class="help">TTK 348 tavanı: 10</div></div>
+      </div>
+      <div class="field"><label>Dağıtım dönemi</label>
+        <select name="distribution_period">
+          <% ['Çeyreklik','Yarıyıllık','Yıllık'].forEach(function (p) { %>
+          <option value="<%= p %>" <%= s.distribution_period === p ? 'selected' : '' %>><%= p %></option>
+          <% }) %>
+        </select>
+        <div class="help">Aylık dağıtım kural gereği yok.</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Madde 7 — Yönetim</h2></div>
+      <div class="row">
+        <div class="field"><label>Yönetim kurulu üye sayısı</label><input type="number" name="board_size" value="<%= s.board_size %>"></div>
+        <div class="field"><label>Tek imza karar limiti (TL)</label>
+          <input type="text" name="board_solo_limit" value="<%= s.board_solo_limit %>"></div>
+      </div>
+      <div class="field"><label>Yeni makine için doluluk eşiği (%)</label>
+        <input type="number" name="target_utilization_pct" value="<%= s.target_utilization_pct %>">
+        <div class="help">Bu eşik geçilmeden ikinci makine alınmaz.</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <button class="btn primary" type="submit">Tüm ayarları kaydet</button>
+    <p class="hint" style="margin:.7rem 0 0">
+      Değişiklikler anında geçerli olur ve tüm kural kontrollerinde (çıkış uygunluğu, kâr şelalesi,
+      pencere hesabı) kullanılır. Geçmiş kayıtlar geriye dönük değişmez.
+    </p>
+  </div>
+</form>
+
+<%- include('../partials/foot') %>

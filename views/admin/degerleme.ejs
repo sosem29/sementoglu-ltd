@@ -1,0 +1,102 @@
+<%- include('../partials/head') %>
+
+<div class="page-head">
+  <div><h1>Değerleme</h1>
+    <div class="sub">Madde 4 · birim pay değeri burada belirlenir, bir sonraki değerlemeye kadar tüm giriş/çıkış bu fiyattan olur</div></div>
+</div>
+
+<div class="alert warn">
+  <strong>Ekipman değerlemesini bağımsız bir eksper yapmalı</strong> — ortaklar kendi aralarında tahmin etmemeli.
+  Eksper adını mutlaka kaydedin; her devirde tartışma çıkmasını engelleyen şey budur.
+</div>
+
+<div class="grid g2">
+  <div class="card">
+    <div class="card-head"><h2>Yeni değerleme gir</h2></div>
+    <div class="iban-box" style="text-align:center;margin-bottom:1rem">
+      <div class="mono" style="font-size:.9rem">
+        (Özsermaye + Ekipman rayiç − Ekipman defter) ÷ Toplam pay
+      </div>
+    </div>
+    <form method="post" action="/admin/degerleme">
+      <div class="field"><label>Dönem etiketi</label>
+        <input type="text" name="period_label" required placeholder="<%= new Date().getFullYear() %> yıl sonu değerlemesi"></div>
+      <div class="row">
+        <div class="field"><label>Özsermaye (TL)</label><input type="text" name="equity" required placeholder="500000"></div>
+        <div class="field"><label>Toplam pay</label><input type="text" name="total_shares" value="<%= total %>" required>
+          <div class="help">Mevcut pay defteri toplamı: <%= int(total) %></div></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>Ekipman rayiç değeri (TL)</label>
+          <input type="text" name="equipment_fair_value" value="<%= suggest.machinesFair %>">
+          <div class="help">Makine kartlarındaki rayiç toplamı: <%= money(suggest.machinesFair) %> TL</div></div>
+        <div class="field"><label>Ekipman defter değeri (TL)</label>
+          <input type="text" name="equipment_book_value" value="<%= suggest.machinesBook %>">
+          <div class="help">Alım bedelleri toplamı: <%= money(suggest.machinesBook) %> TL</div></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>Eksper</label><input type="text" name="appraiser" placeholder="Bağımsız değerleme firması"></div>
+        <div class="field"><label>Geçerlilik tarihi</label>
+          <input type="date" name="effective_from" value="<%= new Date().toISOString().slice(0,10) %>"></div>
+      </div>
+      <div class="field"><label>Not</label><textarea name="note"></textarea></div>
+      <button class="btn primary" type="submit">Değerlemeyi kaydet ve aktifleştir</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Aktif değerleme</h2></div>
+    <% if (!active) { %>
+      <div class="empty">Aktif değerleme yok. Pay tahsisi yapılamaz.</div>
+    <% } else { %>
+      <dl class="kv">
+        <dt>Dönem</dt><dd><%= active.period_label %></dd>
+        <dt>Geçerlilik</dt><dd><%= fmtDate(active.effective_from) %></dd>
+        <dt>Özsermaye</dt><dd><%= money(active.equity) %> TL</dd>
+        <dt>Ekipman rayiç</dt><dd><%= money(active.equipment_fair_value) %> TL</dd>
+        <dt>Ekipman defter</dt><dd><%= money(active.equipment_book_value) %> TL</dd>
+        <dt>Düzeltilmiş değer</dt>
+        <dd><%= money(active.equity + active.equipment_fair_value - active.equipment_book_value) %> TL</dd>
+        <dt>Toplam pay</dt><dd><%= int(active.total_shares) %></dd>
+        <dt>Eksper</dt><dd><%= active.appraiser || '—' %></dd>
+      </dl>
+      <div class="stat accent" style="margin-top:1rem">
+        <div class="label">Birim pay değeri</div>
+        <div class="value"><%= money(active.unit_value) %> <small>TL</small></div>
+        <div class="foot">Nominal <%= money(settings.nominal_share_value) %> TL'ye göre
+          <%= ((active.unit_value / Number(settings.nominal_share_value) - 1) * 100).toFixed(1) %>% değişim</div>
+      </div>
+    <% } %>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head"><h2>Değerleme geçmişi</h2></div>
+  <% if (valuations.length === 0) { %><div class="empty">Kayıt yok.</div><% } else { %>
+  <div class="table-scroll"><table>
+    <thead><tr><th>Dönem</th><th>Geçerlilik</th><th class="num">Özsermaye</th><th class="num">Rayiç</th>
+      <th class="num">Defter</th><th class="num">Pay</th><th class="num">Birim değer</th><th>Eksper</th><th></th></tr></thead>
+    <tbody>
+      <% valuations.forEach(function (v) { %>
+      <tr>
+        <td><strong><%= v.period_label %></strong> <% if (v.is_active) { %><span class="badge ok">aktif</span><% } %></td>
+        <td><%= fmtDate(v.effective_from) %></td>
+        <td class="num"><%= money(v.equity) %></td>
+        <td class="num"><%= money(v.equipment_fair_value) %></td>
+        <td class="num"><%= money(v.equipment_book_value) %></td>
+        <td class="num"><%= int(v.total_shares) %></td>
+        <td class="num"><strong><%= money(v.unit_value) %> TL</strong></td>
+        <td><%= v.appraiser || '—' %></td>
+        <td><% if (!v.is_active) { %>
+          <form method="post" action="/admin/degerleme" data-confirm="Bu değerleme aktifleştirilecek. Devam?">
+            <input type="hidden" name="action" value="activate"><input type="hidden" name="id" value="<%= v.id %>">
+            <button class="btn sm" type="submit">Aktifleştir</button></form>
+        <% } %></td>
+      </tr>
+      <% }) %>
+    </tbody>
+  </table></div>
+  <% } %>
+</div>
+
+<%- include('../partials/foot') %>

@@ -1,0 +1,46 @@
+<%- include('../partials/head') %>
+
+<div class="page-head">
+  <div><h1><%= d.period_label %></h1>
+    <div class="sub">Oluşturma: <%= d.created_at %> ·
+      <span class="badge <%= label('distribution', d.status).cls %>"><%= label('distribution', d.status).text %></span></div></div>
+  <div class="spacer"></div>
+  <a class="btn" href="/admin/dagitim">← Dağıtımlar</a>
+</div>
+
+<div class="grid g2">
+  <div class="card">
+    <div class="card-head"><h2>Şelale</h2></div>
+    <ul class="waterfall">
+      <li><span>Brüt kâr</span><span class="n"><%= money(d.gross_profit) %> TL</span></li>
+      <li class="minus"><span>− Çalışan ortak ücretleri</span><span class="n">−<%= money(d.working_partner_cost) %> TL</span></li>
+      <li class="sum"><span>= Net kâr</span><span class="n"><%= money(d.net_profit) %> TL</span></li>
+      <li class="minus"><span>− Kanuni yedek akçe</span><span class="n">−<%= money(d.legal_reserve) %> TL</span></li>
+      <li class="minus"><span>− Yatırım / yenileme fonu</span><span class="n">−<%= money(d.reserve_fund) %> TL</span></li>
+      <li class="minus"><span>− Kurucu intifa payı</span><span class="n">−<%= money(d.founder_usufruct) %> TL</span></li>
+      <li class="sum"><span>= Paylara dağıtılan</span><span class="n"><%= money(d.distributable) %> TL</span></li>
+    </ul>
+    <% if (d.note) { %><p class="hint" style="margin-top:.8rem"><%= d.note %></p><% } %>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Ortak bazında</h2></div>
+    <div class="table-scroll"><table>
+      <thead><tr><th>Ortak</th><th>Kalem</th><th class="num">Pay</th><th class="num">Tutar</th></tr></thead>
+      <tbody>
+        <% let sum = 0; lines.forEach(function (l) { sum += l.amount %>
+        <tr>
+          <td><%= l.name %></td>
+          <td><span class="badge <%= l.kind === 'dividend' ? 'info' : l.kind === 'usufruct' ? 'ok' : '' %>">
+            <%= l.kind === 'dividend' ? 'Kâr payı' : l.kind === 'usufruct' ? 'Kurucu intifa' : 'Ortak ücreti' %></span></td>
+          <td class="num"><%= l.shares ? int(l.shares) : '—' %></td>
+          <td class="num"><%= money(l.amount) %> TL</td>
+        </tr>
+        <% }) %>
+        <tr><td colspan="3"><strong>Toplam</strong></td><td class="num"><strong><%= money(sum) %> TL</strong></td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</div>
+
+<%- include('../partials/foot') %>

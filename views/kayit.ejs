@@ -1,0 +1,47 @@
+<%- include('partials/head', { narrow: true }) %>
+
+<div class="card">
+  <h1>Üye ol</h1>
+  <p class="hint">Başvurunuz yönetim kurulu onayına düşer. Onaydan sonra yatırım yapıp pay alabilirsiniz.</p>
+
+  <% if (!entry.ok) { %>
+    <div class="alert err"><%= entry.detail %></div>
+  <% } else { %>
+    <div class="alert info"><%= entry.detail %> Esas sözleşmedeki ortak sayısı tavanı, izinsiz halka arz sınırına takılmamak için konmuştur.</div>
+  <% } %>
+  <% if (error) { %><div class="alert err"><%= error %></div><% } %>
+
+  <form method="post" action="/kayit">
+    <div class="field">
+      <label for="name">Ad soyad</label>
+      <input type="text" id="name" name="name" value="<%= form.name || '' %>" required autofocus>
+    </div>
+    <div class="field">
+      <label for="email">E-posta</label>
+      <input type="email" id="email" name="email" value="<%= form.email || '' %>" required autocomplete="email">
+    </div>
+    <div class="field">
+      <label for="phone">Telefon <span class="opt">(isteğe bağlı)</span></label>
+      <input type="text" id="phone" name="phone" value="<%= form.phone || '' %>">
+    </div>
+    <div class="row">
+      <div class="field">
+        <label for="password">Parola</label>
+        <input type="password" id="password" name="password" required minlength="8" autocomplete="new-password">
+        <div class="help">En az 8 karakter.</div>
+      </div>
+      <div class="field">
+        <label for="password2">Parola (tekrar)</label>
+        <input type="password" id="password2" name="password2" required minlength="8" autocomplete="new-password">
+      </div>
+    </div>
+    <button class="btn primary" type="submit" style="width:100%" <%= entry.ok ? '' : 'disabled' %>>Başvuruyu gönder</button>
+  </form>
+
+  <p class="hint" style="margin-top:1rem">
+    Başvurmadan önce <a href="/kurallar">Ortaklık Kurallarını</a> okuyun — özellikle 24 aylık bağlılık süresi
+    ve çıkışın nasıl işlediği kısmını.
+  </p>
+</div>
+
+<%- include('partials/foot') %>

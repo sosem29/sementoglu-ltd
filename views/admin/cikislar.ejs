@@ -1,0 +1,120 @@
+<%- include('../partials/head') %>
+
+<div class="page-head">
+  <div><h1>Çıkış talepleri ve pay devirleri</h1>
+    <div class="sub">Şirket payı geri satın almaz — her çıkış bir alıcıyla eşleşmek zorunda (Madde 1)</div></div>
+</div>
+
+<div class="grid g3" style="margin-bottom:1rem">
+  <div class="stat"><div class="label">Yıllık tavan (%<%= cap.capPct %>)</div>
+    <div class="value"><%= int(cap.remaining) %> <small>pay kaldı</small></div>
+    <div class="foot">tavan <%= int(cap.capShares) %> · tamamlanan <%= int(cap.usedShares) %> · bekleyen <%= int(cap.reservedShares) %></div></div>
+  <div class="stat <%= currentWindow ? 'accent' : '' %>">
+    <div class="label">Devir penceresi</div>
+    <div class="value" style="font-size:1.1rem"><%= currentWindow ? 'AÇIK' : 'KAPALI' %></div>
+    <div class="foot"><%= currentWindow
+        ? currentWindow.label + ' · ' + fmtDate(currentWindow.closes_at) + ' tarihine kadar'
+        : (windows[0] ? 'Sıradaki: ' + windows[0].label + ' (' + fmtDate(windows[0].opens_at) + ')' : '—') %></div></div>
+  <div class="stat"><div class="label">Birim pay değeri</div>
+    <div class="value"><%= money(unit) %> <small>TL</small></div>
+    <div class="foot">devir fiyatı — pazarlık yok</div></div>
+</div>
+
+<div class="card">
+  <% if (transfers.length === 0) { %>
+    <div class="empty">Çıkış talebi yok.</div>
+  <% } else { %>
+  <div class="table-scroll"><table>
+    <thead><tr>
+      <th>#</th><th>Satıcı</th><th class="num">Pay</th><th>Talep</th><th>İhbar bitişi</th>
+      <th>Durum</th><th>Alıcı</th><th class="num">Tutar</th><th>İşlem</th>
+    </tr></thead>
+    <tbody>
+      <% transfers.forEach(function (t) {
+           const noticeDone = today >= t.notice_end_at; %>
+      <tr>
+        <td class="mono">#<%= t.id %></td>
+        <td><strong><%= t.seller_name %></strong><br>
+          <span class="hint">katılım <%= t.seller_joined ? fmtDate(t.seller_joined) : '—' %></span></td>
+        <td class="num"><%= int(t.shares) %></td>
+        <td><%= fmtDate(t.requested_at) %></td>
+        <td><%= fmtDate(t.notice_end_at) %>
+          <br><span class="badge <%= noticeDone ? 'ok' : 'warn' %>"><%= noticeDone ? 'doldu' : 'işliyor' %></span></td>
+        <td><span class="badge <%= label('transfer', t.status).cls %>"><%= label('transfer', t.status).text %></span>
+          <% if (t.board_note) { %><br><span class="hint"><%= t.board_note %></span><% } %>
+          <% if (t.reason) { %><br><span class="hint">Gerekçe: <%= t.reason %></span><% } %></td>
+        <td><%= t.buyer_name || '—' %></td>
+        <td class="num"><%= money(t.shares * (t.unit_price || unit)) %> TL</td>
+        <td style="min-width:230px">
+          <div class="btn-row">
+          <% if (t.status === 'notice') { %>
+            <form method="post" action="/admin/cikislar/<%= t.id %>">
+              <input type="hidden" name="action" value="list">
+              <button class="btn sm primary" type="submit" <%= noticeDone ? '' : 'disabled title="İhbar süresi dolmadan pazara açılamaz"' %>>
+                Pazara aç</button></form>
+          <% } %>
+          <% if (['listed','notice'].includes(t.status)) { %>
+            <details class="inline"><summary>Alıcı ata</summary>
+              <form method="post" action="/admin/cikislar/<%= t.id %>">
+                <input type="hidden" name="action" value="match">
+                <div class="field"><select name="buyer_id" required>
+                  <option value="">— ortak seçin —</option>
+                  <% partners.forEach(function (p) { if (p.id !== t.seller_id) { %>
+                    <option value="<%= p.id %>"><%= p.name %> (<%= int(p.shares) %> pay)</option>
+                  <% } }) %>
+                </select></div>
+                <button class="btn sm" type="submit">Eşleştir</button>
+              </form>
+            </details>
+          <% } %>
+          <% if (t.status === 'matched') { %>
+            <details class="inline"><summary>YK onayı</summary>
+              <form method="post" action="/admin/cikislar/<%= t.id %>">
+                <input type="hidden" name="action" value="board_approve">
+                <div class="field"><label>Karar notu</label><input type="text" name="board_note" placeholder="YK kararı no"></div>
+                <button class="btn sm ok" type="submit">Bağlam hükmü — onayla</button>
+              </form>
+              <form method="post" action="/admin/cikislar/<%= t.id %>" style="margin-top:.4rem">
+                <input type="hidden" name="action" value="reject">
+                <input type="text" name="board_note" placeholder="Red gerekçesi" style="margin-bottom:.3rem">
+                <button class="btn sm danger" type="submit">Alıcıyı reddet</button>
+              </form>
+            </details>
+          <% } %>
+          <% if (t.status === 'board_approved') { %>
+            <form method="post" action="/admin/cikislar/<%= t.id %>"
+                  data-confirm="Devir tamamlanacak: pay defterinde satıcıdan alıcıya geçecek. Geri alınamaz. Devam?">
+              <input type="hidden" name="action" value="complete">
+              <input type="text" name="unit_price" value="<%= t.unit_price || unit %>" style="margin-bottom:.3rem" title="Devir birim fiyatı">
+              <button class="btn sm ok" type="submit" <%= currentWindow ? '' : 'disabled title="Devir penceresi kapalı"' %>>
+                Devri tamamla</button>
+            </form>
+            <% if (!currentWindow) { %>
+              <span class="hint">Pencere kapalı — <%= windows[0] ? fmtDate(windows[0].opens_at) : '' %> tarihinde açılıyor</span>
+            <% } %>
+          <% } %>
+          <% if (t.status === 'completed') { %>
+            <span class="hint">Tamamlandı <%= fmtDate(t.completed_at) %></span>
+          <% } %>
+          </div>
+        </td>
+      </tr>
+      <% }) %>
+    </tbody>
+  </table></div>
+  <% } %>
+</div>
+
+<div class="card">
+  <div class="card-head"><h2>Devir akışı hatırlatma</h2></div>
+  <ul class="timeline">
+    <li class="done"><strong>1 · Talep</strong> — ortak <%= settings.lock_months %> aylık bağlılık süresini doldurmuş olmalı.</li>
+    <li class="done"><strong>2 · İhbar (<%= settings.notice_months %> ay)</strong> — dolmadan pazara açılmaz.</li>
+    <li class="done"><strong>3 · Alıcı</strong> — mevcut ortak veya yeni aday. Şirket satın almaz (TTK 379).</li>
+    <li class="done"><strong>4 · YK onayı</strong> — esas sözleşmedeki bağlam hükmü, istenmeyen alıcıyı reddetme hakkı verir.</li>
+    <li class="now"><strong>5 · Pencere</strong> — devir yalnızca pencere içinde tamamlanır; sistem dışında tamamlanamaz.</li>
+    <li><strong>6 · Kayıt</strong> — nama yazılı pay senedinde ciro + teslim + pay defterine kayıt. Noter/tescil yok (Madde 2).</li>
+  </ul>
+</div>
+
+<%- include('../partials/foot') %>

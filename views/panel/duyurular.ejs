@@ -1,0 +1,16 @@
+<%- include('../partials/head') %>
+
+<div class="page-head"><div><h1>Duyurular</h1><div class="sub">Yönetim kurulu bildirimleri</div></div></div>
+
+<% if (items.length === 0) { %>
+  <div class="card"><div class="empty">Henüz duyuru yok.</div></div>
+<% } %>
+<% items.forEach(function (a) { %>
+<div class="card">
+  <div class="card-head"><h2><%= a.title %></h2><div class="spacer"></div>
+    <span class="hint"><%= fmtDate(a.created_at) %></span></div>
+  <p style="white-space:pre-wrap;margin:0"><%= a.body %></p>
+</div>
+<% }) %>
+
+<%- include('../partials/foot') %>

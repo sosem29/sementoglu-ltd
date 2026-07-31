@@ -1,0 +1,153 @@
+<%- include('../partials/head') %>
+
+<div class="page-head">
+  <div><h1>Kâr dağıtımı</h1>
+    <div class="sub">Madde 5 · <%= settings.distribution_period %> dağıtım · aylık dağıtım yapılmaz</div></div>
+</div>
+
+<div class="grid g2">
+  <div class="card">
+    <div class="card-head"><h2>Dönem hesapla</h2></div>
+    <form method="get" action="/admin/dagitim">
+      <div class="field"><label>Dönem etiketi</label>
+        <input type="text" name="period_label" value="<%= q.period_label %>" placeholder="<%= new Date().getFullYear() %> 1. çeyrek"></div>
+      <div class="row">
+        <div class="field"><label>Brüt kâr (TL)</label>
+          <input type="text" name="gross" value="<%= q.gross || '' %>" required placeholder="180000">
+          <div class="help">Ortak ücretleri düşülmeden önceki dönem kârı.</div></div>
+        <div class="field"><label>Dönem uzunluğu (ay)</label>
+          <input type="number" name="months" value="<%= q.months %>" min="1" max="12"></div>
+      </div>
+      <div class="field"><label>Çalışan ortak ücretleri (TL)</label>
+        <input type="text" name="salaries" value="<%= q.salaries %>">
+        <div class="help">
+          <%= workers.length %> çalışan ortak · <%= q.months %> ay için önerilen: <strong><%= money(suggestedSalary) %> TL</strong>.
+          Bu tutar kâr payından <em>önce</em> gider olarak düşülür.
+        </div></div>
+      <button class="btn" type="submit">Hesapla</button>
+    </form>
+
+    <% if (workers.length === 0) { %>
+      <div class="alert warn" style="margin-top:1rem">
+        Hiç "çalışan ortak" işaretlenmemiş. <a href="/admin/uyeler">Üyeler</a> ekranından tezgâh başında duran
+        ortakları işaretleyip aylık ücretlerini girin — yoksa Madde 5'teki ayrım uygulanamaz.
+      </div>
+    <% } %>
+    <% if (founders.length === 0) { %>
+      <div class="alert warn" style="margin-top:.5rem">
+        Kurucu intifa senedi sahibi işaretlenmemiş. Dağıtılabilir kârın %<%= settings.founder_usufruct_pct %>'u
+        için <a href="/admin/uyeler">bir kurucu belirleyin</a>.
+      </div>
+    <% } %>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Kâr şelalesi</h2></div>
+    <% if (!preview) { %>
+      <div class="empty">Brüt kârı girip "Hesapla" deyin.</div>
+    <% } else { %>
+    <ul class="waterfall">
+      <li><span>Brüt kâr</span><span class="n"><%= money(preview.gross) %> TL</span></li>
+      <li class="minus"><span>− Çalışan ortak ücretleri
+        <span class="why">Tezgâh başındaki ortak önce piyasa maaşını alır — kâr payı sonra gelir</span></span>
+        <span class="n">−<%= money(preview.salaries) %> TL</span></li>
+      <li class="sum"><span>= Net kâr</span><span class="n"><%= money(preview.net) %> TL</span></li>
+      <li class="minus"><span>− Kanuni yedek akçe (%<%= preview.legalPct %>)
+        <span class="why">TTK 519 · sermayenin %<%= settings.legal_reserve_cap_pct %>'sine kadar ·
+          şimdiye dek ayrılan <%= money(preview.alreadyReserved) %> TL, kalan alan <%= money(preview.legalRoom) %> TL</span></span>
+        <span class="n">−<%= money(preview.legalReserve) %> TL</span></li>
+      <li class="minus"><span>− Yatırım / yenileme fonu (%<%= preview.reservePct %>)
+        <span class="why">Makine bozulur, yenisi gerekir — bu paraya dokunulmaz</span></span>
+        <span class="n">−<%= money(preview.reserveFund) %> TL</span></li>
+      <li class="sum"><span>= Dağıtılabilir kâr</span><span class="n"><%= money(preview.distributableBase) %> TL</span></li>
+      <li class="minus"><span>− Kurucu intifa payı (%<%= preview.usufructPct %>)
+        <span class="why">TTK 348 tavanı: dağıtılabilir kârın onda biri</span></span>
+        <span class="n">−<%= money(preview.founderUsufruct) %> TL</span></li>
+      <li class="sum"><span>= Paylara oranla dağıtılacak</span><span class="n"><%= money(preview.toShareholders) %> TL</span></li>
+      <li><span>Pay başına<span class="why"><%= int(preview.shares) %> pay üzerinden</span></span>
+        <span class="n"><%= preview.perShare.toFixed(4) %> TL</span></li>
+    </ul>
+
+    <form method="post" action="/admin/dagitim" style="margin-top:1rem">
+      <input type="hidden" name="gross" value="<%= q.gross %>">
+      <input type="hidden" name="salaries" value="<%= q.salaries %>">
+      <input type="hidden" name="months" value="<%= q.months %>">
+      <input type="hidden" name="period_label" value="<%= q.period_label %>">
+      <div class="field"><label>Not</label><input type="text" name="note" placeholder="Genel kurul kararı no vb."></div>
+      <button class="btn primary" type="submit">Bu dağıtımı taslak olarak kaydet</button>
+    </form>
+    <% } %>
+  </div>
+</div>
+
+<% if (preview) { %>
+<div class="card">
+  <div class="card-head"><h2>Ortak bazında önizleme</h2></div>
+  <div class="table-scroll"><table>
+    <thead><tr><th>Ortak</th><th class="num">Pay</th><th class="num">Oran</th>
+      <th class="num">Kâr payı</th><th class="num">İntifa</th><th class="num">Ücret</th><th class="num">Toplam</th></tr></thead>
+    <tbody>
+      <% const salaryBase = workers.reduce((a, w) => a + Number(w.monthly_salary || 0), 0); %>
+      <% partners.forEach(function (p) {
+           const div = p.shares * preview.perShare;
+           const usu = founders.some(f => f.id === p.id) ? preview.founderUsufruct / founders.length : 0;
+           const w = workers.find(x => x.id === p.id);
+           const sal = w ? preview.salaries * (salaryBase > 0 ? Number(w.monthly_salary || 0) / salaryBase : 1 / workers.length) : 0; %>
+      <tr>
+        <td><%= p.name %>
+          <% if (p.is_founder) { %><span class="badge ok">Kurucu</span><% } %>
+          <% if (p.is_working_partner) { %><span class="badge info">Çalışan</span><% } %></td>
+        <td class="num"><%= int(p.shares) %></td>
+        <td class="num"><%= total > 0 ? ((p.shares / total) * 100).toFixed(2) : '0.00' %>%</td>
+        <td class="num"><%= money(div) %></td>
+        <td class="num"><%= usu ? money(usu) : '—' %></td>
+        <td class="num"><%= sal ? money(sal) : '—' %></td>
+        <td class="num"><strong><%= money(div + usu + sal) %> TL</strong></td>
+      </tr>
+      <% }) %>
+    </tbody>
+  </table></div>
+</div>
+<% } %>
+
+<div class="card">
+  <div class="card-head"><h2>Dağıtım kayıtları</h2></div>
+  <% if (dists.length === 0) { %><div class="empty">Kayıt yok.</div><% } else { %>
+  <div class="table-scroll"><table>
+    <thead><tr><th>Dönem</th><th class="num">Brüt</th><th class="num">Net</th><th class="num">Yedek</th>
+      <th class="num">Fon</th><th class="num">İntifa</th><th class="num">Dağıtılan</th><th>Durum</th><th></th></tr></thead>
+    <tbody>
+      <% dists.forEach(function (d) { %>
+      <tr>
+        <td><a href="/admin/dagitim/<%= d.id %>"><strong><%= d.period_label %></strong></a></td>
+        <td class="num"><%= money(d.gross_profit) %></td>
+        <td class="num"><%= money(d.net_profit) %></td>
+        <td class="num"><%= money(d.legal_reserve) %></td>
+        <td class="num"><%= money(d.reserve_fund) %></td>
+        <td class="num"><%= money(d.founder_usufruct) %></td>
+        <td class="num"><strong><%= money(d.distributable) %></strong></td>
+        <td><span class="badge <%= label('distribution', d.status).cls %>"><%= label('distribution', d.status).text %></span></td>
+        <td>
+          <div class="btn-row">
+          <% if (d.status === 'draft') { %>
+            <form method="post" action="/admin/dagitim" data-confirm="Dağıtım onaylanacak ve ortaklara görünecek. Devam?">
+              <input type="hidden" name="action" value="approve"><input type="hidden" name="id" value="<%= d.id %>">
+              <button class="btn sm ok" type="submit">Onayla</button></form>
+            <form method="post" action="/admin/dagitim" data-confirm="Taslak silinecek. Emin misiniz?">
+              <input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<%= d.id %>">
+              <button class="btn sm danger" type="submit">Sil</button></form>
+          <% } else if (d.status === 'approved') { %>
+            <form method="post" action="/admin/dagitim">
+              <input type="hidden" name="action" value="pay"><input type="hidden" name="id" value="<%= d.id %>">
+              <button class="btn sm" type="submit">Ödendi işaretle</button></form>
+          <% } %>
+          </div>
+        </td>
+      </tr>
+      <% }) %>
+    </tbody>
+  </table></div>
+  <% } %>
+</div>
+
+<%- include('../partials/foot') %>

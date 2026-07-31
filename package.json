@@ -1,0 +1,29 @@
+{
+  "name": "ortaklik-takip",
+  "version": "1.0.0",
+  "description": "Anonim şirket ortaklık takip platformu — dekont onaylı sermaye girişi, pay defteri, makine/iş takibi, kural motoru",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "seed": "node src/seed.js",
+    "dev": "node --watch server.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "http://local_proxy@127.0.0.1:41729/git/sosem29/sementoglu-ltd"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "better-sqlite3": "^13.0.2",
+    "ejs": "^6.0.1",
+    "express": "^5.2.1",
+    "express-session": "^1.19.0",
+    "multer": "^2.2.0"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  }
+}

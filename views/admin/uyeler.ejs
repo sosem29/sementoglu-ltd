@@ -1,0 +1,77 @@
+<%- include('../partials/head') %>
+
+<div class="page-head">
+  <div>
+    <h1>Üyeler</h1>
+    <div class="sub"><%= entry.detail %> — bağlam hükmü gereği yeni ortakları yönetim kurulu onaylar</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-scroll"><table>
+    <thead><tr>
+      <th>#</th><th>Ortak</th><th>Referans</th><th>Durum</th><th class="num">Pay</th>
+      <th class="num">Yatırım</th><th>Katılım</th><th>Roller</th><th>İşlem</th>
+    </tr></thead>
+    <tbody>
+      <% users.forEach(function (u) { %>
+      <tr>
+        <td class="mono">#<%= u.id %></td>
+        <td><strong><%= u.name %></strong><br><span class="hint"><%= u.email %><%= u.phone ? ' · ' + u.phone : '' %></span></td>
+        <td class="mono"><%= u.ref_code || '—' %></td>
+        <td><span class="badge <%= label('user', u.status).cls %>"><%= label('user', u.status).text %></span>
+          <% if (u.role === 'admin') { %><br><span class="badge info">Yönetim</span><% } %></td>
+        <td class="num"><%= int(u.shares) %></td>
+        <td class="num"><%= money(u.invested) %> TL</td>
+        <td><%= u.joined_at ? fmtDate(u.joined_at) : '—' %></td>
+        <td>
+          <% if (u.is_founder) { %><span class="badge ok">Kurucu intifa</span><% } %>
+          <% if (u.is_working_partner) { %><span class="badge info">Çalışan · <%= money(u.monthly_salary) %> TL/ay</span><% } %>
+        </td>
+        <td>
+          <div class="btn-row">
+            <% if (u.status === 'pending') { %>
+              <form method="post" action="/admin/uyeler/<%= u.id %>"><input type="hidden" name="action" value="approve">
+                <button class="btn sm ok" type="submit">Onayla</button></form>
+              <form method="post" action="/admin/uyeler/<%= u.id %>"><input type="hidden" name="action" value="reject">
+                <button class="btn sm danger" type="submit">Reddet</button></form>
+            <% } else if (u.status === 'active' && u.id !== user.id) { %>
+              <form method="post" action="/admin/uyeler/<%= u.id %>" data-confirm="Üye askıya alınacak. Emin misiniz?">
+                <input type="hidden" name="action" value="suspend">
+                <button class="btn sm danger" type="submit">Askıya al</button></form>
+            <% } else if (u.status === 'suspended' || u.status === 'rejected') { %>
+              <form method="post" action="/admin/uyeler/<%= u.id %>"><input type="hidden" name="action" value="approve">
+                <button class="btn sm" type="submit">Aktifleştir</button></form>
+            <% } %>
+          </div>
+          <details class="inline" style="margin-top:.4rem">
+            <summary>Düzenle</summary>
+            <form method="post" action="/admin/uyeler/<%= u.id %>" style="min-width:230px">
+              <input type="hidden" name="action" value="save">
+              <div class="field"><label class="check">
+                <input type="checkbox" name="is_working_partner" value="1" <%= u.is_working_partner ? 'checked' : '' %>>
+                Çalışan ortak</label>
+                <div class="help">Maaşı kâr payından önce gider olarak düşülür.</div></div>
+              <div class="field"><label>Aylık ücret (TL)</label>
+                <input type="text" name="monthly_salary" value="<%= u.monthly_salary %>"></div>
+              <div class="field"><label class="check">
+                <input type="checkbox" name="is_founder" value="1" <%= u.is_founder ? 'checked' : '' %>>
+                Kurucu intifa senedi sahibi</label>
+                <div class="help">Dağıtılabilir kârın %<%= settings.founder_usufruct_pct %>'u bu kişi(ler)e gider.</div></div>
+              <div class="field"><label>Rol</label>
+                <select name="role">
+                  <option value="member" <%= u.role === 'member' ? 'selected' : '' %>>Ortak</option>
+                  <option value="admin" <%= u.role === 'admin' ? 'selected' : '' %>>Yönetim kurulu</option>
+                </select></div>
+              <div class="field"><label>Not</label><textarea name="note"><%= u.note || '' %></textarea></div>
+              <button class="btn sm primary" type="submit">Kaydet</button>
+            </form>
+          </details>
+        </td>
+      </tr>
+      <% }) %>
+    </tbody>
+  </table></div>
+</div>
+
+<%- include('../partials/foot') %>

@@ -1,0 +1,67 @@
+<%- include('../partials/head') %>
+
+<div class="page-head">
+  <div>
+    <h1>Makineler</h1>
+    <div class="sub">Kaç makine var, kaçı aktif iş yapıyor, doluluk ne durumda</div>
+  </div>
+</div>
+
+<div class="grid g4" style="margin-bottom:1rem">
+  <div class="stat"><div class="label">Toplam makine</div><div class="value"><%= m.total %></div>
+    <div class="foot"><%= m.planned %> tanesi planlama aşamasında</div></div>
+  <div class="stat"><div class="label">Aktif</div><div class="value"><%= m.active %></div>
+    <div class="foot"><%= m.idle %> boşta · <%= m.maintenance %> bakımda</div></div>
+  <div class="stat accent"><div class="label">Şu an iş yapan</div><div class="value"><%= m.withRunningJob %></div>
+    <div class="foot"><%= m.jobs.running %> devam eden iş emri</div></div>
+  <div class="stat"><div class="label">Doluluk</div>
+    <div class="value"><%= m.avgUtilization.toFixed(0) %><small>%</small></div>
+    <div class="foot"><%= int(m.loadSum) %> / <%= int(m.capacitySum) %> saat ·
+      <%= m.usableCount %> çalışabilir makine · hedef %<%= m.utilizationTarget %></div></div>
+</div>
+
+<div class="card">
+  <div class="alert <%= m.avgUtilization >= m.utilizationTarget ? 'ok' : 'info' %>" style="margin-bottom:0">
+    <strong>Madde 7 — sıralı yatırım kuralı:</strong>
+    <%= m.avgUtilization >= m.utilizationTarget
+        ? 'Doluluk %' + m.utilizationTarget + ' eşiğini geçti. İkinci/yeni makine yatırımı yönetim kurulu gündemine alınabilir.'
+        : 'Doluluk %' + m.avgUtilization.toFixed(0) + '. Eşik %' + m.utilizationTarget + ' geçilmeden yeni makine alınmaz — önce mevcut kapasite dolar, nakit akışı oturur.' %>
+  </div>
+</div>
+
+<div class="grid g3">
+  <% m.machines.forEach(function (x) { %>
+  <div class="card">
+    <div class="card-head">
+      <h3><%= x.name %></h3>
+      <div class="spacer"></div>
+      <span class="badge <%= label('machine', x.status).cls %>"><%= label('machine', x.status).text %></span>
+    </div>
+    <dl class="kv">
+      <dt>Tip</dt><dd><%= x.type %></dd>
+      <dt>Model</dt><dd><%= x.model || '—' %></dd>
+      <dt>Konum</dt><dd><%= x.location || '—' %></dd>
+      <dt>Alım tarihi</dt><dd><%= x.purchase_date ? fmtDate(x.purchase_date) : '—' %></dd>
+      <dt>Alım bedeli</dt><dd><%= money(x.purchase_price) %> TL</dd>
+      <dt>Rayiç değer</dt><dd><%= money(x.fair_value) %> TL</dd>
+      <dt>Aylık kapasite</dt><dd><%= int(x.capacity_hours_month) %> saat</dd>
+      <dt>Devam eden iş</dt><dd><%= x.running %></dd>
+      <dt>Sıradaki iş</dt><dd><%= x.queued %></dd>
+      <dt>Tamamlanan</dt><dd><%= x.done %></dd>
+      <dt>Üretilen ciro</dt><dd><%= money(x.revenue) %> TL</dd>
+    </dl>
+    <div class="bar-label" style="margin-top:.9rem">
+      <span>Doluluk</span><span><%= x.utilization.toFixed(0) %>% · <%= int(x.load_hours) %> / <%= int(x.capacity_hours_month) %> saat</span>
+    </div>
+    <div class="bar <%= x.utilization >= m.utilizationTarget ? 'ok' : x.utilization > 0 ? 'warn' : 'err' %>">
+      <span style="width:<%= x.utilization.toFixed(1) %>%"></span>
+    </div>
+    <% if (x.note) { %><p class="hint" style="margin-top:.6rem"><%= x.note %></p><% } %>
+  </div>
+  <% }) %>
+  <% if (m.machines.length === 0) { %>
+    <div class="card"><div class="empty">Henüz makine tanımlanmamış.</div></div>
+  <% } %>
+</div>
+
+<%- include('../partials/foot') %>

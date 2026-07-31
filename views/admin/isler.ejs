@@ -1,0 +1,94 @@
+<%- include('../partials/head') %>
+
+<div class="page-head"><div><h1>İş emirleri</h1>
+  <div class="sub">Makine doluluğu buradaki planlanan saatlerden hesaplanır</div></div></div>
+
+<div class="card">
+  <div class="card-head"><h2>Yeni iş emri</h2></div>
+  <form method="post" action="/admin/isler">
+    <div class="row">
+      <div class="field"><label>İş başlığı</label><input type="text" name="title" required placeholder="Vitrin paneli kesimi"></div>
+      <div class="field"><label>Müşteri</label><input type="text" name="customer"></div>
+      <div class="field"><label>Makine</label>
+        <select name="machine_id">
+          <option value="">— seçilmedi —</option>
+          <% machines.forEach(function (mm) { %><option value="<%= mm.id %>"><%= mm.name %></option><% }) %>
+        </select></div>
+      <div class="field"><label>Durum</label>
+        <select name="status">
+          <option value="queued">Sırada</option><option value="running">Devam ediyor</option>
+          <option value="done">Tamamlandı</option><option value="cancelled">İptal</option>
+        </select></div>
+    </div>
+    <div class="row">
+      <div class="field"><label>Planlanan saat</label><input type="text" name="hours_planned" placeholder="40"></div>
+      <div class="field"><label>Yapılan saat</label><input type="text" name="hours_done" placeholder="0"></div>
+      <div class="field"><label>Ciro (TL)</label><input type="text" name="revenue" placeholder="18000"></div>
+      <div class="field"><label>Maliyet (TL)</label><input type="text" name="cost" placeholder="7000"></div>
+      <div class="field"><label>Termin</label><input type="date" name="due_at"></div>
+    </div>
+    <button class="btn primary" type="submit">İş ekle</button>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-head"><h2>İşler</h2></div>
+  <% if (jobs.length === 0) { %><div class="empty">İş emri yok.</div><% } else { %>
+  <div class="table-scroll"><table>
+    <thead><tr><th>#</th><th>İş / müşteri</th><th>Makine</th><th>Durum</th>
+      <th class="num">Saat</th><th class="num">Ciro</th><th>Termin</th><th>İşlem</th></tr></thead>
+    <tbody>
+      <% jobs.forEach(function (j) { %>
+      <tr>
+        <td class="mono">#<%= j.id %></td>
+        <td><strong><%= j.title %></strong><br><span class="hint"><%= j.customer || '—' %></span></td>
+        <td><%= j.machine_name || '—' %></td>
+        <td><span class="badge <%= label('job', j.status).cls %>"><%= label('job', j.status).text %></span></td>
+        <td class="num"><%= int(j.hours_done) %> / <%= int(j.hours_planned) %></td>
+        <td class="num"><%= money(j.revenue) %> TL</td>
+        <td><%= j.due_at ? fmtDate(j.due_at) : '—' %></td>
+        <td>
+          <details class="inline">
+            <summary>Düzenle</summary>
+            <form method="post" action="/admin/isler" style="min-width:260px">
+              <input type="hidden" name="id" value="<%= j.id %>">
+              <div class="field"><label>Başlık</label><input type="text" name="title" value="<%= j.title %>" required></div>
+              <div class="field"><label>Müşteri</label><input type="text" name="customer" value="<%= j.customer || '' %>"></div>
+              <div class="field"><label>Makine</label>
+                <select name="machine_id">
+                  <option value="">—</option>
+                  <% machines.forEach(function (mm) { %>
+                  <option value="<%= mm.id %>" <%= j.machine_id === mm.id ? 'selected' : '' %>><%= mm.name %></option>
+                  <% }) %>
+                </select></div>
+              <div class="field"><label>Durum</label>
+                <select name="status">
+                  <% ['queued','running','done','cancelled'].forEach(function (st) { %>
+                  <option value="<%= st %>" <%= j.status === st ? 'selected' : '' %>><%= label('job', st).text %></option>
+                  <% }) %>
+                </select></div>
+              <div class="row">
+                <div class="field"><label>Planlanan sa</label><input type="text" name="hours_planned" value="<%= j.hours_planned %>"></div>
+                <div class="field"><label>Yapılan sa</label><input type="text" name="hours_done" value="<%= j.hours_done %>"></div>
+              </div>
+              <div class="row">
+                <div class="field"><label>Ciro</label><input type="text" name="revenue" value="<%= j.revenue %>"></div>
+                <div class="field"><label>Maliyet</label><input type="text" name="cost" value="<%= j.cost %>"></div>
+              </div>
+              <div class="field"><label>Termin</label><input type="date" name="due_at" value="<%= j.due_at || '' %>"></div>
+              <button class="btn sm primary" type="submit">Kaydet</button>
+            </form>
+            <form method="post" action="/admin/isler" data-confirm="İş silinecek. Emin misiniz?" style="margin-top:.4rem">
+              <input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<%= j.id %>">
+              <button class="btn sm danger" type="submit">Sil</button>
+            </form>
+          </details>
+        </td>
+      </tr>
+      <% }) %>
+    </tbody>
+  </table></div>
+  <% } %>
+</div>
+
+<%- include('../partials/foot') %>

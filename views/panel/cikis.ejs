@@ -1,0 +1,144 @@
+<%- include('../partials/head') %>
+
+<div class="page-head">
+  <div>
+    <h1>Çıkış / pay devri</h1>
+    <div class="sub">Şirket size para vermez — payınız başka birine devredilir (Madde 1)</div>
+  </div>
+</div>
+
+<div class="alert info">
+  <strong>Neden böyle:</strong> Sermaye makineye gömülüdür, kasada nakit yoktur. Şirket ayrılan ortağa ödeme yaparsa
+  iş durur — bu modelin en yaygın öldüğü yer burasıdır. Bu yüzden çıkış, payın mevcut bir ortağa ya da
+  yönetim kurulunun onayladığı yeni bir ortağa satılmasıyla olur. Şirket sadece alıcı ile satıcıyı eşleştirir.
+</div>
+
+<div class="grid g2">
+  <div class="card">
+    <div class="card-head"><h2>Durumunuz</h2><div class="spacer"></div>
+      <span class="badge <%= check.ok ? 'ok' : 'err' %>"><%= check.ok ? 'Talep açabilirsiniz' : 'Şu an talep açılamaz' %></span>
+    </div>
+    <ul class="checks">
+      <% check.checks.forEach(function (c) { %>
+      <li>
+        <span class="mark <%= c.info ? 'info' : c.ok ? 'pass' : 'fail' %>"><%= c.info ? 'i' : c.ok ? '✓' : '✕' %></span>
+        <div><div class="t"><%= c.label %></div><div class="d"><%= c.detail %></div></div>
+      </li>
+      <% }) %>
+    </ul>
+  </div>
+
+  <div>
+    <div class="card">
+      <div class="card-head"><h2>Çıkış talebi aç</h2></div>
+      <% if (held === 0) { %>
+        <div class="empty">Devredilecek payınız yok.</div>
+      <% } else { %>
+      <form method="post" action="/panel/cikis" data-confirm="Çıkış talebi açılacak. İhbar süresi bugünden itibaren işlemeye başlar. Onaylıyor musunuz?">
+        <div class="field">
+          <label for="shares">Devretmek istediğiniz pay adedi</label>
+          <input type="number" id="shares" name="shares" min="1" max="<%= held %>" value="<%= held %>" required>
+          <div class="help">
+            Elinizdeki pay: <strong><%= int(held) %></strong> ·
+            güncel birim değer <strong><%= money(unit) %> TL</strong> ·
+            tamamının karşılığı <strong><%= money(held * unit) %> TL</strong>
+          </div>
+        </div>
+        <div class="field">
+          <label for="reason">Gerekçe <span class="opt">(isteğe bağlı)</span></label>
+          <textarea id="reason" name="reason" placeholder="Yönetim kuruluna iletilecek not"></textarea>
+        </div>
+        <button class="btn primary" type="submit" style="width:100%" <%= check.ok ? '' : 'disabled' %>>
+          Çıkış talebini aç
+        </button>
+        <% if (!check.ok) { %>
+          <p class="hint" style="margin-top:.6rem">Yukarıdaki kırmızı maddeler çözülmeden talep açılamaz.</p>
+        <% } %>
+      </form>
+      <% } %>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Süreç nasıl işler</h2></div>
+      <ul class="timeline">
+        <li><strong>1 · Talep</strong><br><span class="hint">Bağlılık süresi dolduysa talep açılır.</span></li>
+        <li><strong>2 · İhbar süresi (<%= settings.notice_months %> ay)</strong><br>
+          <span class="hint">Bu süre dolmadan pay pazara açılmaz.</span></li>
+        <li><strong>3 · Pay pazarı</strong><br>
+          <span class="hint">Mevcut ortaklar veya yeni aday alıcı olarak talep bildirir.</span></li>
+        <li><strong>4 · Yönetim kurulu onayı</strong><br>
+          <span class="hint">Bağlam hükmü: YK istemediği alıcıyı reddedebilir.</span></li>
+        <li><strong>5 · Devir penceresi</strong><br>
+          <span class="hint">Devir yalnızca pencere tarihlerinde tamamlanır; ciro + teslim + pay defterine kayıt.</span></li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="grid g2">
+  <div class="card">
+    <div class="card-head"><h2>Yıllık el değiştirme tavanı</h2><div class="spacer"></div>
+      <span class="badge">%<%= cap.capPct %></span></div>
+    <div class="bar-label">
+      <span><%= int(cap.usedShares + cap.reservedShares) %> / <%= int(cap.capShares) %> pay</span>
+      <span><%= cap.usedPct.toFixed(0) %>%</span>
+    </div>
+    <div class="bar <%= cap.usedPct > 85 ? 'err' : cap.usedPct > 60 ? 'warn' : 'ok' %>">
+      <span style="width:<%= Math.min(100, cap.usedPct).toFixed(1) %>%"></span>
+    </div>
+    <dl class="kv" style="margin-top:.9rem">
+      <dt>Yıl</dt><dd><%= cap.year %></dd>
+      <dt>Toplam pay</dt><dd><%= int(cap.totalShares) %></dd>
+      <dt>Tavan</dt><dd><%= int(cap.capShares) %> pay</dd>
+      <dt>Tamamlanan devir</dt><dd><%= int(cap.usedShares) %></dd>
+      <dt>Bekleyen talep</dt><dd><%= int(cap.reservedShares) %></dd>
+      <dt><strong>Kalan</strong></dt><dd><strong><%= int(cap.remaining) %> pay</strong></dd>
+    </dl>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Devir pencereleri</h2></div>
+    <ul class="timeline">
+      <% windows.forEach(function (w, i) { %>
+      <li class="<%= i === 0 ? 'now' : '' %>">
+        <strong><%= w.label %></strong><br>
+        <span class="hint"><%= fmtDate(w.opens_at) %> – <%= fmtDate(w.closes_at) %></span>
+      </li>
+      <% }) %>
+    </ul>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head"><h2>Taleplerim</h2></div>
+  <% if (myTransfers.length === 0) { %>
+    <div class="empty">Açtığınız bir çıkış talebi yok.</div>
+  <% } else { %>
+  <div class="table-scroll"><table>
+    <thead><tr><th>#</th><th>Talep tarihi</th><th class="num">Pay</th><th>İhbar bitişi</th>
+      <th>Durum</th><th class="num">Birim fiyat</th><th>YK notu</th><th></th></tr></thead>
+    <tbody>
+      <% myTransfers.forEach(function (t) { %>
+      <tr>
+        <td class="mono">#<%= t.id %></td>
+        <td><%= fmtDate(t.requested_at) %></td>
+        <td class="num"><%= int(t.shares) %></td>
+        <td><%= fmtDate(t.notice_end_at) %></td>
+        <td><span class="badge <%= label('transfer', t.status).cls %>"><%= label('transfer', t.status).text %></span></td>
+        <td class="num"><%= t.unit_price ? money(t.unit_price) + ' TL' : '—' %></td>
+        <td class="hint"><%= t.board_note || '' %></td>
+        <td>
+          <% if (['notice','listed','matched'].includes(t.status)) { %>
+          <form method="post" action="/panel/cikis/<%= t.id %>/iptal" data-confirm="Talep iptal edilecek. Emin misiniz?">
+            <button class="btn sm danger" type="submit">İptal</button>
+          </form>
+          <% } %>
+        </td>
+      </tr>
+      <% }) %>
+    </tbody>
+  </table></div>
+  <% } %>
+</div>
+
+<%- include('../partials/foot') %>

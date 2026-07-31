@@ -1,0 +1,40 @@
+<%- include('../partials/head') %>
+
+<div class="page-head">
+  <div>
+    <h1>Yatırımlarım</h1>
+    <div class="sub">Onaylanmış toplam: <strong><%= money(invested) %> TL</strong></div>
+  </div>
+  <div class="spacer"></div>
+  <a class="btn primary" href="/panel/yatirim">Yeni gönderim</a>
+</div>
+
+<div class="card">
+  <% if (deposits.length === 0) { %>
+    <div class="empty">Henüz gönderim yok. <a href="/panel/yatirim">İlk yatırımınızı yapın.</a></div>
+  <% } else { %>
+  <div class="table-scroll"><table>
+    <thead><tr>
+      <th>#</th><th>Gönderim</th><th>Gönderen</th><th class="num">Tutar</th>
+      <th>Durum</th><th class="num">Birim fiyat</th><th class="num">Pay</th><th>Dekont</th><th>Not</th>
+    </tr></thead>
+    <tbody>
+      <% deposits.forEach(function (d) { %>
+      <tr>
+        <td class="mono">#<%= d.id %></td>
+        <td><%= fmtDate(d.sent_at || d.created_at) %></td>
+        <td><%= d.sender_name || '—' %></td>
+        <td class="num"><%= money(d.amount) %> TL</td>
+        <td><span class="badge <%= label('deposit', d.status).cls %>"><%= label('deposit', d.status).text %></span></td>
+        <td class="num"><%= d.unit_price ? money(d.unit_price) + ' TL' : '—' %></td>
+        <td class="num"><%= d.shares_issued ? int(d.shares_issued) : '—' %></td>
+        <td><% if (d.receipt_path) { %><a href="/panel/dekont/<%= d.id %>" target="_blank">Aç</a><% } else { %>—<% } %></td>
+        <td class="hint"><%= d.admin_note || '' %></td>
+      </tr>
+      <% }) %>
+    </tbody>
+  </table></div>
+  <% } %>
+</div>
+
+<%- include('../partials/foot') %>

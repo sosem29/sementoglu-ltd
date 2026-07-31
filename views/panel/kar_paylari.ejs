@@ -7,6 +7,18 @@
   </div>
 </div>
 
+<% if (phase.emergencyFundActive) { %>
+<div class="alert warn">
+  <strong>Erken aşama:</strong> Toplanan sermaye <%= money(settings.gate_emergency_fund) %> TL'ye ulaşana kadar
+  dağıtılabilir kârın <strong>%<%= phase.emergencyFundPct %>'si acil durum fonunda</strong> tutuluyor,
+  yalnız kalan yarısı dağıtılıyor. Bu para kaybolmuyor — şirketin öz varlığına ekleniyor ve
+  bir sonraki değerlemede payınızın değerini yükseltiyor.
+  <% if (!phase.founderActive) { %>
+    Aynı dönemde <strong>kurucu payı da doğmuyor.</strong>
+  <% } %>
+</div>
+<% } %>
+
 <div class="card">
   <div class="card-head"><h2>Bana düşen</h2></div>
   <% if (mine.length === 0) { %>
@@ -19,8 +31,9 @@
       <tr>
         <td><%= r.period_label %></td>
         <td>
-          <span class="badge <%= r.kind === 'dividend' ? 'info' : r.kind === 'usufruct' ? 'ok' : '' %>">
-            <%= r.kind === 'dividend' ? 'Kâr payı' : r.kind === 'usufruct' ? 'Kurucu intifa payı' : 'Çalışan ortak ücreti' %>
+          <span class="badge <%= r.kind === 'dividend' ? 'info' : r.kind === 'usufruct' ? 'ok' : r.kind === 'deferred' ? 'warn' : '' %>">
+            <%= r.kind === 'dividend' ? 'Kâr payı' : r.kind === 'usufruct' ? 'Kurucu intifa payı'
+                : r.kind === 'deferred' ? 'Ertelenmiş emek alacağı' : 'Çalışan ortak ücreti' %>
           </span>
         </td>
         <td class="num"><%= r.shares ? int(r.shares) : '—' %></td>
@@ -54,7 +67,16 @@
           <span class="n">−<%= money(d.legal_reserve) %> TL</span></li>
         <li class="minus"><span>− Yatırım / yenileme fonu<span class="why">Makine yenileme, dokunulmaz</span></span>
           <span class="n">−<%= money(d.reserve_fund) %> TL</span></li>
-        <li class="minus"><span>− Kurucu intifa payı<span class="why">TTK 348 · dağıtılabilir kârın 1/10 tavanı</span></span>
+        <% if (d.emergency_fund > 0) { %>
+        <li class="minus"><span>− Acil durum fonu
+          <span class="why">Hedef sermayeye ulaşılana kadar tutulan kısım. Kaybolmuyor — özsermayeye,
+            dolayısıyla payınızın değerine yazılıyor.</span></span>
+          <span class="n">−<%= money(d.emergency_fund) %> TL</span></li>
+        <% } %>
+        <li class="minus"><span>− Kurucu intifa payı
+          <span class="why"><%= d.founder_usufruct > 0
+            ? 'TTK 348 · dağıtılabilir kârın 1/10 tavanı'
+            : 'Bu dönemde doğmadı — hedef sermayeye kadar kurucu payı alınmıyor' %></span></span>
           <span class="n">−<%= money(d.founder_usufruct) %> TL</span></li>
         <li class="sum"><span>= Paylara oranla dağıtılan</span><span class="n"><%= money(d.distributable) %> TL</span></li>
       </ul>

@@ -5,7 +5,7 @@
  * Gerçek kişi/IBAN içermez — hepsi uydurmadır, panelden değiştirilebilir.
  */
 
-const { db, setSetting } = require('./db');
+const { db, setSetting, getNumber, seedDefaultSettings } = require('./db');
 const { hashPassword, makeRefCode } = require('./auth');
 const R = require('./rules');
 
@@ -29,12 +29,15 @@ function reset() {
     db.prepare(`DELETE FROM ${t}`).run();
   }
   try { db.prepare('DELETE FROM sqlite_sequence').run(); } catch { /* henüz oluşmamış */ }
+  // Ayarları da sıfırla ki güncel varsayılanlar yüklensin.
+  db.prepare('DELETE FROM settings').run();
+  seedDefaultSettings();
 }
 
 const PEOPLE = [
   { name: 'Sabri Sementoğlu', email: 'admin@demo.local', role: 'admin', founder: 1, worker: 1, salary: 45000, amount: 50000, joined: 30 },
   { name: 'Ayşe Korkmaz',     email: 'ayse@demo.local',   worker: 1, salary: 38000, amount: 50000, joined: 30 },
-  { name: 'Mehmet Aydın',     email: 'mehmet@demo.local', worker: 1, salary: 38000, amount: 50000, joined: 30 },
+  { name: 'Mehmet Aydın',     email: 'mehmet@demo.local', amount: 50000, joined: 30 },
   { name: 'Elif Şahin',       email: 'elif@demo.local',   amount: 50000, joined: 29 },
   { name: 'Burak Demir',      email: 'burak@demo.local',  amount: 50000, joined: 29 },
   { name: 'Zeynep Yıldız',    email: 'zeynep@demo.local', amount: 50000, joined: 28 },
@@ -46,38 +49,41 @@ const PEOPLE = [
   { name: 'Selin Ateş',       email: 'selin@demo.local',  pending: true },
 ];
 
+// Başlangıç: 3D baskı. Sonraki makine türü fırsata göre seçilir —
+// CNC, fiber lazer, nakış makinesi ya da o gün önümüze çıkan başka bir hat.
 const MACHINES = [
   {
-    name: 'CNC Router 1', type: 'CNC Router', model: 'Bora 1325 ATC', status: 'active',
-    purchase_price: 285000, fair_value: 310000, purchase_date: monthsAgo(29),
-    capacity_hours_month: 200, location: 'Atölye A', note: 'İlk alınan makine. Amortismanını doldurmak üzere.',
+    name: '3D Printer 1', type: 'Endüstriyel 3D Printer', model: 'FDM 400×400×450', status: 'active',
+    purchase_price: 68000, fair_value: 72000, purchase_date: monthsAgo(29),
+    capacity_hours_month: 320, location: 'Atölye A', note: 'İlk makine. Nakit akışı buradan oturdu.',
   },
   {
-    name: 'Fiber Lazer 1', type: 'Fiber Lazer', model: 'FL-1530 / 1.5kW', status: 'active',
-    purchase_price: 195000, fair_value: 205000, purchase_date: monthsAgo(11),
-    capacity_hours_month: 180, location: 'Atölye A', note: 'Doluluk %60 eşiği geçilince alındı.',
+    name: '3D Printer 2', type: 'Endüstriyel 3D Printer', model: 'FDM 400×400×450', status: 'active',
+    purchase_price: 68000, fair_value: 71000, purchase_date: monthsAgo(14),
+    capacity_hours_month: 320, location: 'Atölye A', note: 'Doluluk %60 eşiği geçilince alındı.',
   },
   {
-    name: '3D Printer 1', type: 'Endüstriyel 3D Printer', model: 'FDM 400×400×450', status: 'maintenance',
-    purchase_price: 62000, fair_value: 55000, purchase_date: monthsAgo(7),
-    capacity_hours_month: 300, location: 'Atölye B', note: 'Ekstruder değişimi bekleniyor.',
+    name: '3D Printer 3 (reçine)', type: 'Reçine 3D Printer', model: 'SLA 300×300', status: 'maintenance',
+    purchase_price: 41000, fair_value: 36000, purchase_date: monthsAgo(6),
+    capacity_hours_month: 200, location: 'Atölye A', note: 'Yüksek çözünürlük işleri için. Tank değişimi bekleniyor.',
   },
   {
-    name: 'CNC Router 2', type: 'CNC Router', model: '— (planlandı)', status: 'planned',
+    name: 'Sıradaki makine (belirlenmedi)', type: 'Fırsata göre seçilecek', model: '—', status: 'planned',
     purchase_price: 0, fair_value: 0, purchase_date: null,
-    capacity_hours_month: 200, location: 'Atölye B', note: 'Doluluk eşiği geçilirse 2026 1. çeyrekte gündeme alınacak.',
+    capacity_hours_month: 200, location: '—',
+    note: 'CNC, fiber lazer, nakış ya da başka bir hat olabilir. Somut iş bağlantısı ve doluluk eşiği sağlanınca yönetim kurulu karar verir.',
   },
 ];
 
 const JOBS = [
-  { machine: 1, title: 'Vitrin paneli kesimi (240 adet)', customer: 'Reklamcı Ltd.',        status: 'running', hours_planned: 90, hours_done: 34, revenue: 74000, cost: 31000, due: daysFromNow(9) },
-  { machine: 1, title: 'MDF mobilya gövde kesimi',        customer: 'Mobilyacı A.Ş.',       status: 'running', hours_planned: 60, hours_done: 12, revenue: 48000, cost: 21000, due: daysFromNow(17) },
-  { machine: 1, title: 'Maket ve prototip kesim',         customer: 'Mimarlık Ofisi',       status: 'queued',  hours_planned: 32, hours_done: 0,  revenue: 19000, cost: 7000,  due: daysFromNow(26) },
-  { machine: 2, title: 'Sac paneli lazer kesim',          customer: 'Makine İmalat Ltd.',   status: 'running', hours_planned: 70, hours_done: 22, revenue: 96000, cost: 38000, due: daysFromNow(6) },
-  { machine: 2, title: 'Dekoratif paravan (paslanmaz)',   customer: 'İç Mimarlık Stüdyosu', status: 'queued',  hours_planned: 44, hours_done: 0,  revenue: 41000, cost: 15000, due: daysFromNow(21) },
-  { machine: 2, title: 'Seri parça kesimi — Şubat',       customer: 'Makine İmalat Ltd.',   status: 'done',    hours_planned: 80, hours_done: 80, revenue: 112000, cost: 44000, due: monthsAgo(1) },
-  { machine: 3, title: 'Kalıp prototipi (ABS)',           customer: 'Otomotiv Yan Sanayi',  status: 'done',    hours_planned: 120, hours_done: 120, revenue: 34000, cost: 12000, due: monthsAgo(2) },
-  { machine: 1, title: 'Tabela harf kesimi',              customer: 'Reklamcı Ltd.',        status: 'done',    hours_planned: 40, hours_done: 40, revenue: 27000, cost: 9000,  due: monthsAgo(3) },
+  { machine: 1, title: 'Kalıp öncesi numune (ABS, 60 adet)', customer: 'Otomotiv Yan Sanayi',  status: 'running', hours_planned: 150, hours_done: 58, revenue: 62000, cost: 24000, due: daysFromNow(9) },
+  { machine: 1, title: 'Yedek parça üretimi (naylon)',       customer: 'Makine İmalat Ltd.',   status: 'running', hours_planned: 110, hours_done: 30, revenue: 44000, cost: 17000, due: daysFromNow(17) },
+  { machine: 1, title: 'Mimari maket seti',                  customer: 'Mimarlık Ofisi',       status: 'queued',  hours_planned: 70,  hours_done: 0,  revenue: 26000, cost: 9000,  due: daysFromNow(26) },
+  { machine: 2, title: 'Aparat ve fikstür üretimi',          customer: 'Beyaz Eşya Tedarikçisi', status: 'running', hours_planned: 140, hours_done: 42, revenue: 58000, cost: 22000, due: daysFromNow(6) },
+  { machine: 2, title: 'Tanıtım ürünü (200 adet)',           customer: 'Reklam Ajansı',        status: 'queued',  hours_planned: 95,  hours_done: 0,  revenue: 31000, cost: 11000, due: daysFromNow(21) },
+  { machine: 2, title: 'Seri aparat üretimi — Şubat',        customer: 'Beyaz Eşya Tedarikçisi', status: 'done',  hours_planned: 180, hours_done: 180, revenue: 76000, cost: 29000, due: monthsAgo(1) },
+  { machine: 3, title: 'Diş modeli / yüksek çözünürlük',     customer: 'Medikal Laboratuvar',  status: 'done',    hours_planned: 90,  hours_done: 90, revenue: 38000, cost: 13000, due: monthsAgo(2) },
+  { machine: 1, title: 'Prototip gövde (PETG)',              customer: 'Elektronik Girişim',   status: 'done',    hours_planned: 60,  hours_done: 60, revenue: 21000, cost: 7000,  due: monthsAgo(3) },
 ];
 
 function run() {
@@ -97,10 +103,11 @@ function run() {
   ).run('Kuruluş değerlemesi', 500000, 0, 0, 500000, 1, 'Kuruluş — nominal', monthsAgo(30), 'Nominal 1 TL/pay.');
 
   // --- kullanıcılar + ilk sermaye (500.000 TL = 500.000 pay)
+  const minWage = getNumber('min_wage_monthly');
   const insertUser = db.prepare(
     `INSERT INTO users(name, email, phone, password_hash, role, status, is_working_partner,
-        monthly_salary, is_founder, ref_code, joined_at)
-     VALUES(?,?,?,?,?,?,?,?,?,?,?)`
+        monthly_salary, monthly_salary_paid, is_founder, ref_code, joined_at)
+     VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`
   );
   const insertDeposit = db.prepare(
     `INSERT INTO deposits(user_id, amount, sender_name, sent_at, receipt_path, receipt_mime,
@@ -124,6 +131,7 @@ function run() {
       p.pending ? 'pending' : 'active',
       p.worker || 0,
       p.salary || 0,
+      p.worker ? minWage : 0,   // erken aşamada fiilen ödenen: asgari ücret maliyeti
       p.founder || 0,
       makeRefCode(),
       joinDate
@@ -162,7 +170,7 @@ function run() {
   const book = db.prepare('SELECT COALESCE(SUM(purchase_price),0) AS n FROM machines').get().n;
   const totalShares = R.totalShares();
   const payload = {
-    equity: 548000,                 // kuruluş sermayesi + dağıtılmayan kâr/fonlar
+    equity: 572000,                 // kuruluş sermayesi + dağıtılmayan kâr, fonlar, acil durum fonu
     equipment_fair_value: fair,
     equipment_book_value: book,
     total_shares: totalShares,
@@ -181,34 +189,42 @@ function run() {
   );
 
   // --- geçmiş kâr dağıtımı (şelale motoruyla hesaplanır)
-  const gross = 720000;
-  const salaries = R.workingPartnerCostFor(3);
-  const c = R.computeDistribution({ grossProfit: gross, workingPartnerCost: salaries });
+  const gross = 340000;
+  const labor = R.workingPartnerLabor(3);
+  const c = R.computeDistribution({ grossProfit: gross, workingPartnerCost: labor.paid });
   const dist = db.prepare(
     `INSERT INTO distributions(period_label, gross_profit, working_partner_cost, net_profit,
-        legal_reserve, reserve_fund, founder_usufruct, distributable, status, note)
-     VALUES(?,?,?,?,?,?,?,?,'paid',?)`
+        legal_reserve, reserve_fund, emergency_fund, founder_usufruct, deferred_labor,
+        distributable, status, note)
+     VALUES(?,?,?,?,?,?,?,?,?,?,'paid',?)`
   ).run(
     `${new Date().getFullYear()} 1. çeyrek`, c.gross, c.salaries, c.net,
-    c.legalReserve, c.reserveFund, c.founderUsufruct, c.toShareholders,
-    'Yönetim kurulu kararı ile ödendi.'
+    c.legalReserve, c.reserveFund, c.emergencyFund, c.founderUsufruct, labor.deferred,
+    c.toShareholders,
+    'Erken aşama: kurucu payı doğmadı, dağıtılabilir kârın yarısı acil durum fonunda tutuldu.'
   );
   const line = db.prepare(
     'INSERT INTO distribution_lines(distribution_id, user_id, kind, shares, amount) VALUES(?,?,?,?,?)'
   );
-  const workers = db.prepare("SELECT * FROM users WHERE is_working_partner=1 AND status='active'").all();
+  for (const l of labor.lines) {
+    if (l.paid > 0) line.run(dist.lastInsertRowid, l.user.id, 'salary', 0, l.paid);
+    if (l.deferred > 0) line.run(dist.lastInsertRowid, l.user.id, 'deferred', 0, l.deferred);
+  }
   const founders = db.prepare("SELECT * FROM users WHERE is_founder=1 AND status='active'").all();
-  const salaryBase = workers.reduce((a, w) => a + w.monthly_salary, 0);
-  for (const w of workers) line.run(dist.lastInsertRowid, w.id, 'salary', 0, c.salaries * (w.monthly_salary / salaryBase));
-  for (const f of founders) line.run(dist.lastInsertRowid, f.id, 'usufruct', 0, c.founderUsufruct / founders.length);
+  if (c.founderUsufruct > 0) {
+    for (const f of founders) line.run(dist.lastInsertRowid, f.id, 'usufruct', 0, c.founderUsufruct / founders.length);
+  }
   for (const p of R.partners()) line.run(dist.lastInsertRowid, p.id, 'dividend', p.shares, p.shares * c.perShare);
 
   // --- açık bir çıkış talebi (bağlılık süresini doldurmuş ortak)
   const seller = ids['can@demo.local'];
+  const pricing = R.transferPricing(20000, unit);
   db.prepare(
-    `INSERT INTO transfers(seller_id, shares, unit_price, status, requested_at, notice_end_at, reason)
-     VALUES(?,?,?,'listed',?,?,?)`
-  ).run(seller, 20000, unit, monthsAgo(4), monthsAgo(1), 'Kişisel nedenlerle payımın bir kısmını devretmek istiyorum.');
+    `INSERT INTO transfers(seller_id, shares, unit_price, discount_pct, status,
+        requested_at, notice_end_at, reason)
+     VALUES(?,?,?,?,'listed',?,?,?)`
+  ).run(seller, 20000, unit, pricing.discountPct, monthsAgo(4), monthsAgo(1),
+    'Kişisel nedenlerle payımın bir kısmını devretmek istiyorum.');
 
   // --- duyurular
   const ann = db.prepare('INSERT INTO announcements(title, body) VALUES(?,?)');
@@ -218,13 +234,21 @@ function run() {
     'Bir sonraki değerlemeye kadar tüm giriş ve çıkışlar bu fiyattan yapılacaktır (Madde 4).'
   );
   ann.run(
-    'Fiber lazer doluluk raporu',
-    'Fiber lazer tezgâhında doluluk hedefin üzerinde seyrediyor. CNC Router 2 yatırımı, ' +
-    'ortalama doluluk %60 eşiğini kalıcı olarak geçtiğinde yönetim kurulu gündemine alınacaktır (Madde 7).'
+    'Sıradaki makine için değerlendirme',
+    'Baskı hattında doluluk hedefin üzerinde seyrediyor. Sıradaki makinenin hangi hat olacağı ' +
+    '(CNC, fiber lazer, nakış veya başka bir hat) somut iş bağlantısına göre belirlenecek. ' +
+    'Karar, doluluk %60 eşiğini kalıcı olarak geçtikten sonra yönetim kurulu gündemine alınacaktır (Madde 7).'
   );
   ann.run(
-    '3D printer bakımda',
-    'Ekstruder değişimi için 3D printer geçici olarak devre dışı. Bekleyen işler CNC hattına kaydırıldı.'
+    'Reçine yazıcı bakımda',
+    'Tank değişimi için reçine yazıcı geçici olarak devre dışı. Bekleyen işler FDM hattına kaydırıldı.'
+  );
+  ann.run(
+    'Aşama durumu: acil durum fonu devam ediyor',
+    `Toplanan sermaye ${R.money(R.raisedCapital())} TL. ` +
+    'Bu dönemde dağıtılabilir kârın yarısı acil durum fonunda tutuldu, kurucu payı doğmadı ve ' +
+    'çalışan ortaklar asgari ücretle sigortalı çalıştı. Aradaki fark ertelenmiş emek alacağı ' +
+    'olarak kayda geçti — tutarı Kâr Payları ekranından görebilirsiniz.'
   );
 
   console.log('\n  Demo verisi yüklendi.');

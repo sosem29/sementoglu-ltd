@@ -15,7 +15,8 @@ CREATE TABLE IF NOT EXISTS users (
   role               TEXT NOT NULL DEFAULT 'member',   -- member | admin
   status             TEXT NOT NULL DEFAULT 'pending',  -- pending | active | rejected | suspended
   is_working_partner INTEGER NOT NULL DEFAULT 0,       -- tezgâh başında çalışan ortak mı
-  monthly_salary     REAL NOT NULL DEFAULT 0,          -- çalışan ortağın piyasa maaşı (aylık)
+  monthly_salary     REAL NOT NULL DEFAULT 0,          -- piyasa karşılığı aylık ücret
+  monthly_salary_paid REAL NOT NULL DEFAULT 0,         -- erken aşamada fiilen ödenen (asgari ücret)
   is_founder         INTEGER NOT NULL DEFAULT 0,       -- kurucu intifa senedi sahibi
   ref_code           TEXT UNIQUE,                      -- havale açıklamasına yazılacak kod
   joined_at          TEXT,                             -- ilk onaylı yatırım tarihi (bağlılık sayacı buradan başlar)

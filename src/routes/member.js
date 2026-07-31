@@ -114,6 +114,10 @@ router.post('/yatirim', requireActive, (req, res, next) => {
     if (amount < min) return bail(`Asgari yatırım tutarı ${R.money(min)} TL.`);
     if (!req.file) return bail('Dekont dosyası zorunlu.');
 
+    // Kapalı çevre hedefe ulaştıysa yeni sermaye alınmaz (Madde 6).
+    const entry = R.checkEntryEligibility();
+    if (!entry.ok) return bail(entry.detail);
+
     const info = db
       .prepare(
         `INSERT INTO deposits(user_id, amount, sender_name, sent_at, receipt_path, receipt_mime, status)

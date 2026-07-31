@@ -73,11 +73,17 @@ router.post('/uyeler/:id', (req, res) => {
   } else if (action === 'suspend') {
     db.prepare("UPDATE users SET status='suspended' WHERE id=?").run(u.id);
   } else if (action === 'save') {
+    const isWorker = req.body.is_working_partner ? 1 : 0;
+    const paid = req.body.monthly_salary_paid !== undefined && req.body.monthly_salary_paid !== ''
+      ? num(req.body.monthly_salary_paid)
+      : (isWorker ? getNumber('min_wage_monthly') : 0);
     db.prepare(
-      `UPDATE users SET is_working_partner=?, monthly_salary=?, is_founder=?, role=?, note=? WHERE id=?`
+      `UPDATE users SET is_working_partner=?, monthly_salary=?, monthly_salary_paid=?,
+              is_founder=?, role=?, note=? WHERE id=?`
     ).run(
-      req.body.is_working_partner ? 1 : 0,
+      isWorker,
       num(req.body.monthly_salary),
+      isWorker ? paid : 0,
       req.body.is_founder ? 1 : 0,
       req.body.role === 'admin' ? 'admin' : 'member',
       req.body.note ? String(req.body.note).trim() : null,
@@ -298,7 +304,8 @@ router.post('/degerleme', (req, res) => {
 router.get('/dagitim', (req, res) => {
   const gross = num(req.query.gross);
   const months = parseInt(req.query.months, 10) || 3;
-  const salaries = req.query.salaries !== undefined ? num(req.query.salaries) : R.workingPartnerCostFor(months);
+  const labor = R.workingPartnerLabor(months);
+  const salaries = req.query.salaries !== undefined ? num(req.query.salaries) : labor.paid;
   const preview = gross > 0 ? R.computeDistribution({ grossProfit: gross, workingPartnerCost: salaries }) : null;
 
   res.render('admin/dagitim', {
@@ -310,7 +317,9 @@ router.get('/dagitim', (req, res) => {
     founders: db.prepare("SELECT * FROM users WHERE is_founder=1 AND status='active'").all(),
     workers: db.prepare("SELECT * FROM users WHERE is_working_partner=1 AND status='active'").all(),
     total: R.totalShares(),
-    suggestedSalary: R.workingPartnerCostFor(months),
+    labor,
+    phase: R.phase(),
+    accumulatedDeferred: R.accumulatedDeferredLabor(),
   });
 });
 
@@ -331,36 +340,41 @@ router.post('/dagitim', (req, res) => {
 
   const months = parseInt(b.months, 10) || 3;
   const gross = num(b.gross);
-  const salaries = b.salaries !== undefined && b.salaries !== '' ? num(b.salaries) : R.workingPartnerCostFor(months);
+  const labor = R.workingPartnerLabor(months);
+  const salaries = b.salaries !== undefined && b.salaries !== '' ? num(b.salaries) : labor.paid;
   if (gross <= 0) return back(req, res, '/admin/dagitim', 'err', 'Brüt kâr girin.');
 
   const c = R.computeDistribution({ grossProfit: gross, workingPartnerCost: salaries });
   const label = String(b.period_label || '').trim() || `${new Date().getFullYear()} dönemi`;
   const partnerList = R.partners();
   const founders = db.prepare("SELECT * FROM users WHERE is_founder=1 AND status='active'").all();
-  const workers = db.prepare("SELECT * FROM users WHERE is_working_partner=1 AND status='active'").all();
 
   db.transaction(() => {
     const info = db
       .prepare(
         `INSERT INTO distributions(period_label, gross_profit, working_partner_cost, net_profit,
-                legal_reserve, reserve_fund, founder_usufruct, distributable, status, note)
-         VALUES(?,?,?,?,?,?,?,?,'draft',?)`
+                legal_reserve, reserve_fund, emergency_fund, founder_usufruct, deferred_labor,
+                distributable, status, note)
+         VALUES(?,?,?,?,?,?,?,?,?,?,'draft',?)`
       )
-      .run(label, c.gross, c.salaries, c.net, c.legalReserve, c.reserveFund, c.founderUsufruct, c.toShareholders, b.note || null);
+      .run(label, c.gross, c.salaries, c.net, c.legalReserve, c.reserveFund, c.emergencyFund,
+        c.founderUsufruct, labor.deferred, c.toShareholders, b.note || null);
     const did = info.lastInsertRowid;
     const line = db.prepare(
       'INSERT INTO distribution_lines(distribution_id, user_id, kind, shares, amount) VALUES(?,?,?,?,?)'
     );
 
     // 1) Çalışan ortak ücretleri — kâr payından önce, gider olarak.
-    const salaryBase = workers.reduce((a, w) => a + (Number(w.monthly_salary) || 0), 0);
-    for (const w of workers) {
-      const share = salaryBase > 0 ? (Number(w.monthly_salary) || 0) / salaryBase : 1 / Math.max(1, workers.length);
-      line.run(did, w.id, 'salary', 0, c.salaries * share);
+    //    Erken aşamada fiilen ödenen asgari ücret ile piyasa karşılığı arasındaki
+    //    fark ayrı bir satırda "ertelenmiş emek alacağı" olarak kayda geçer.
+    for (const l of labor.lines) {
+      if (l.paid > 0) line.run(did, l.user.id, 'salary', 0, l.paid);
+      if (l.deferred > 0) line.run(did, l.user.id, 'deferred', 0, l.deferred);
     }
-    // 2) Kurucu intifa payı.
-    for (const f of founders) line.run(did, f.id, 'usufruct', 0, c.founderUsufruct / founders.length);
+    // 2) Kurucu intifa payı — eşik altında hiç doğmaz.
+    if (c.founderUsufruct > 0 && founders.length) {
+      for (const f of founders) line.run(did, f.id, 'usufruct', 0, c.founderUsufruct / founders.length);
+    }
     // 3) Kalan → paylara oranla.
     for (const p of partnerList) line.run(did, p.id, 'dividend', p.shares, p.shares * c.perShare);
   })();
@@ -450,22 +464,42 @@ router.post('/cikislar/:id', (req, res) => {
       return back(req, res, '/admin/cikislar', 'err', `Yıllık %${cap.capPct} tavanı aşılıyor. Kalan: ${R.int(cap.capShares - cap.usedShares)} pay.`);
 
     const price = num(req.body.unit_price) || t.unit_price || R.unitValue();
+    // Erken aşamada iskonto: alıcı tam fiyatı öder, satıcı iskontolu tutarı alır,
+    // aradaki fark şirkette kalır (özsermayeye eklenir, kalan ortaklara yazılır).
+    const pr = R.transferPricing(t.shares, price);
+
     db.transaction(() => {
+      const note = pr.companyKeeps > 0
+        ? `Devir #${t.id} · %${pr.discountPct} erken çıkış iskontosu`
+        : `Devir #${t.id}`;
       db.prepare(
         `INSERT INTO share_ledger(user_id, qty, unit_price, kind, counterparty_id, transfer_id, occurred_at, note)
          VALUES(?,?,?,'transfer_out',?,?,?,?)`
-      ).run(t.seller_id, -t.shares, price, t.buyer_id, t.id, R.today(), `Devir #${t.id}`);
+      ).run(t.seller_id, -t.shares, price, t.buyer_id, t.id, R.today(), note);
       db.prepare(
         `INSERT INTO share_ledger(user_id, qty, unit_price, kind, counterparty_id, transfer_id, occurred_at, note)
          VALUES(?,?,?,'transfer_in',?,?,?,?)`
-      ).run(t.buyer_id, t.shares, price, t.seller_id, t.id, R.today(), `Devir #${t.id}`);
-      db.prepare("UPDATE transfers SET status='completed', unit_price=?, completed_at=? WHERE id=?")
-        .run(price, R.today(), t.id);
+      ).run(t.buyer_id, t.shares, price, t.seller_id, t.id, R.today(), note);
+      db.prepare(
+        `UPDATE transfers SET status='completed', unit_price=?, discount_pct=?,
+                seller_amount=?, company_amount=?, completed_at=? WHERE id=?`
+      ).run(price, pr.discountPct, pr.sellerGets, pr.companyKeeps, R.today(), t.id);
       db.prepare('UPDATE users SET joined_at = COALESCE(joined_at, ?) WHERE id=?').run(R.today(), t.buyer_id);
+
+      // Şirkette kalan kısım özsermayeyi yükseltir — pay sayısı değişmez,
+      // dolayısıyla bir sonraki değerlemede birim pay değeri artar.
+      const val = R.activeValuation();
+      if (val && pr.companyKeeps > 0) {
+        db.prepare('UPDATE valuations SET equity = equity + ? WHERE id = ?').run(pr.companyKeeps, val.id);
+      }
     })();
 
-    log(req.user.id, 'transfer_completed', `#${t.id} ${t.shares} pay`);
-    return back(req, res, '/admin/cikislar', 'ok', 'Devir tamamlandı, pay defteri güncellendi.');
+    log(req.user.id, 'transfer_completed',
+      `#${t.id} ${t.shares} pay · satıcı ${R.money(pr.sellerGets)} · şirket ${R.money(pr.companyKeeps)}`);
+    return back(req, res, '/admin/cikislar', 'ok',
+      pr.companyKeeps > 0
+        ? `Devir tamamlandı. Alıcı ${R.money(pr.buyerPays)} TL ödedi, satıcıya ${R.money(pr.sellerGets)} TL, şirkete ${R.money(pr.companyKeeps)} TL.`
+        : 'Devir tamamlandı, pay defteri güncellendi.');
   }
 
   back(req, res, '/admin/cikislar', 'err', 'Bilinmeyen işlem.');

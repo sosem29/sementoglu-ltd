@@ -1,0 +1,62 @@
+<%
+  /* Aşama merdiveni — ortaklar sözleşmesindeki "şu tutara ulaşana kadar şöyle"
+     maddelerinin görsel karşılığı. Hem ortak hem yönetim ekranında kullanılır. */
+%>
+<div class="card">
+  <div class="card-head">
+    <h2>Aşama durumu</h2>
+    <div class="spacer"></div>
+    <span class="badge info">Toplanan sermaye <%= money(phase.raised) %> TL</span>
+  </div>
+
+  <div class="bar-label">
+    <span><%= phase.next ? 'Sonraki eşik: ' + money(phase.next.amount) + ' TL' : 'Tüm eşikler geçildi' %></span>
+    <span><%= phase.next ? money(phase.nextRemaining) + ' TL kaldı' : '' %></span>
+  </div>
+  <div class="bar <%= phase.next ? '' : 'ok' %>">
+    <span style="width:<%= phase.nextPct.toFixed(1) %>%"></span>
+  </div>
+
+  <ul class="timeline" style="margin-top:1.1rem">
+    <% phase.milestones.forEach(function (m, i) { %>
+      <li class="<%= m.done ? 'done' : (phase.next && phase.next.key === m.key ? 'now' : '') %>">
+        <strong><%= money(m.amount) %> TL — <%= m.title %></strong>
+        <% if (m.done) { %><span class="badge ok">geçildi</span><% } %>
+        <br><span class="hint"><%= m.detail %></span>
+      </li>
+    <% }) %>
+  </ul>
+
+  <div class="table-scroll" style="margin-top:1rem">
+    <table>
+      <thead><tr><th>Şu an geçerli olan</th><th>Durum</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>Acil durum fonu (dağıtılabilir kârın %<%= phase.emergencyFundPct %>'si)</td>
+          <td><span class="badge <%= phase.emergencyFundActive ? 'warn' : 'ok' %>">
+            <%= phase.emergencyFundActive ? 'Uygulanıyor' : 'Sona erdi' %></span></td>
+        </tr>
+        <tr>
+          <td>Çalışan ortak ücreti</td>
+          <td><span class="badge <%= phase.marketSalaryActive ? 'ok' : 'warn' %>">
+            <%= phase.marketSalaryActive ? 'Piyasa ücreti' : 'Asgari ücret + ertelenmiş alacak' %></span></td>
+        </tr>
+        <tr>
+          <td>Kurucu payı (dağıtılabilir kârın %<%= settings.founder_usufruct_pct %>'u)</td>
+          <td><span class="badge <%= phase.founderActive ? 'info' : 'ok' %>">
+            <%= phase.founderActive ? 'Uygulanıyor' : 'Doğmuyor — feragat' %></span></td>
+        </tr>
+        <tr>
+          <td>Erken çıkış iskontosu (%<%= phase.exitDiscountPct %>)</td>
+          <td><span class="badge <%= phase.exitDiscountActive ? 'warn' : 'ok' %>">
+            <%= phase.exitDiscountActive ? 'Uygulanıyor' : 'Kalktı' %></span></td>
+        </tr>
+        <tr>
+          <td>Kapalı çevre (<%= int(phase.count) %>/<%= int(phase.maxPartners) %> ortak · hedef <%= money(phase.closedCircleTarget) %> TL)</td>
+          <td><span class="badge <%= phase.closedCircleOpen ? 'ok' : 'err' %>">
+            <%= phase.closedCircleOpen ? 'Yeni ortak alınabilir' : 'Kapandı' %></span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

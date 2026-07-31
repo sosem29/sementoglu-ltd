@@ -4,7 +4,7 @@
   <div>
     <h1>Yönetim özeti</h1>
     <div class="sub"><%= settings.company_name %> · <%= settings.board_size %> kişilik yönetim kurulu ·
-      <%= money(settings.board_solo_limit) %> TL altı kararlar tek imzayla</div>
+      tek imza limiti <%= money(boardSolo) %> TL (toplanan sermayenin %<%= settings.board_solo_pct %>'si)</div>
   </div>
 </div>
 
@@ -30,6 +30,8 @@
     <div class="value"><%= m.total %> / <%= m.withRunningJob %></div>
     <div class="foot">ortalama doluluk %<%= m.avgUtilization.toFixed(0) %></div></div>
 </div>
+
+<%- include('../partials/asamalar') %>
 
 <div class="grid g2">
   <div class="card">
@@ -78,8 +80,10 @@
       <dt>Bağlılık süresi</dt><dd><%= settings.lock_months %> ay</dd>
       <dt>İhbar süresi</dt><dd><%= settings.notice_months %> ay</dd>
       <dt>Dağıtım dönemi</dt><dd><%= settings.distribution_period %></dd>
-      <dt>Kurucu intifa payı</dt><dd>%<%= settings.founder_usufruct_pct %></dd>
+      <dt>Kurucu intifa payı</dt><dd><%= phase.founderActive ? '%' + settings.founder_usufruct_pct : 'doğmuyor' %></dd>
       <dt>Yenileme fonu</dt><dd>%<%= settings.reserve_fund_pct %></dd>
+      <dt>Acil durum fonu</dt><dd><%= phase.emergencyFundActive ? '%' + phase.emergencyFundPct : 'sona erdi' %></dd>
+      <dt>Tek imza limiti</dt><dd><%= money(boardSolo) %> TL</dd>
     </dl>
   </div>
 

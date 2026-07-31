@@ -5,6 +5,9 @@ Ortak üye olur, şirketin IBAN'ını görür, parayı gönderir, dekontu yükle
 onaylayınca payı pay defterine işlenir. Makinelerin kaçının aktif iş yaptığı,
 doluluk oranı, kâr dağıtımı ve çıkış kuralları aynı yerden takip edilir.
 
+İş modeli **3D baskı ile başlar**; kârlı bir düzen kurulduktan sonra sıradaki
+makine fırsata göre seçilir (CNC, fiber lazer, nakış ya da başka bir hat).
+
 Ayırt edici tarafı: **ortaklar sözleşmesindeki kurallar metin olarak değil, kod
 olarak duruyor.** 24 aylık bağlılık süresi dolmadan çıkış talebi açılamaz, ihbar
 süresi dolmadan pay pazara çıkamaz, pencere kapalıyken devir tamamlanamaz,
@@ -92,6 +95,24 @@ data/                     Veritabanı ve yüklenen dekontlar (git'e girmez)
 Tüm sayısal değerler **Ayarlar** ekranından değiştirilebilir; madde değişirse
 kod değil ayar değişir. `src/rules.js` bunları okuyup uygular.
 
+### Aşama merdiveni
+
+Kuralların bir kısmı sabit değildir — **toplanan sermaye** (onaylı dekont toplamı)
+büyüdükçe gevşer. Erken aşama daha sıkıdır; şirket kendini ispatladıkça açılır.
+
+| Toplanan sermaye | Ne değişir |
+|---|---|
+| `0 – 2.500.000` | Dağıtılabilir kârın **%50'si acil durum fonunda** tutulur · çalışan ortaklar **asgari ücretle sigortalı**, fark ertelenmiş alacak olarak birikir · erken çıkışta **%15 iskonto** · kurucu payı **doğmaz** |
+| `2.500.000` | Acil durum fonu durur · **piyasa ücretine** geçilir · çıkış iskontosu kalkar |
+| `5.000.000` *(veya 100 ortak)* | **Kurucu payı başlar** · **kapalı çevre kapanır**, yeni ortak alınmaz |
+| `7.500.000` | Birikmiş **ertelenmiş emek alacağı ödenir** (YK önerir, ortaklar onaylar) |
+
+Yönetim kurulu üyesinin tek imza karar limiti de buna bağlıdır: toplanan
+sermayenin **%20'si**, tavan yoktur (500.000 TL'de 100.000, 5.000.000 TL'de 1.000.000).
+
+`src/rules.js` içindeki `phase()` bu durumu tek yerden hesaplar; bütün ekranlar
+ve kural kontrolleri onu okur.
+
 ### Madde 1 — Likidite ve çıkış
 
 Çıkış, şirketin ortağa para vermesi değil, **payın başkasına satılmasıdır.**
@@ -111,6 +132,11 @@ Sistem her adımda engel koyar:
 | Yıllık tavan %20 | Bekleyen talepler de rezerve sayılır, tavan aşılamaz |
 | 3 ayda bir pencere | Pencere kapalıyken "Devri tamamla" reddedilir |
 | Bağlam hükmü | YK onayı olmadan devir tamamlanamaz |
+| Erken çıkış iskontosu %15 | Hedef sermayeye kadar: alıcı tam öder, satıcı %85 alır, %15 şirkette kalır |
+
+İskonto bilinçli olarak alıcıya değil şirkete gider — yoksa "kalan ortaklara
+kalsın" amacı gerçekleşmez. Şirkette kalan kısım özsermayeye eklenir ve bir
+sonraki değerlemede birim pay değerini yükseltir.
 
 Ortak "Çıkış" ekranında bu maddelerin hangisinin yeşil hangisinin kırmızı
 olduğunu gerekçesiyle görür — reddedilince neden reddedildiğini anlar.
@@ -128,6 +154,8 @@ silinmez, hareketlerin toplamıdır.
 
 - **Kurucu intifa senedi** — dağıtılabilir kârın %10'u (TTK 348 tavanı; ayarda
   10'un üzerine çıkılsa bile kod bunu kırpar). Kullanıcıda `is_founder` işareti.
+  **Toplanan sermaye 5.000.000 TL'ye ulaşana kadar bu pay hiç doğmaz** — biriktirilmez,
+  sonradan da talep edilmez (tam feragat).
 - **Yönetim/çalışma ücreti** — `is_working_partner` + aylık ücret alanı.
 - **Normal pay** — sermaye karşılığı, diğer ortaklarla aynı statüde.
 
@@ -148,22 +176,40 @@ Brüt kâr girilir, gerisi otomatik:
 
 ```
 Brüt kâr
-− Çalışan ortak ücretleri        (kâr payından ÖNCE gelen gider)
+− Çalışan ortak ücretleri        (fiilen ödenen; kâr payından ÖNCE gelen gider)
 = Net kâr
 − Kanuni yedek akçe %5           (sermayenin %20'sine kadar; birikmiş tutar takip edilir)
 − Yatırım / yenileme fonu %35    (ayarlanabilir, önerilen aralık %30–40)
 = Dağıtılabilir kâr
-− Kurucu intifa payı %10         (TTK 348 tavanı)
+− Acil durum fonu %50            (yalnız 2.500.000 TL eşiğine kadar)
+− Kurucu intifa payı %10         (TTK 348 tavanı; 5.000.000 TL eşiğine kadar sıfır)
 = Paylara oranla dağıtılan
 ```
+
+Erken aşamada 100 TL net kârın **~31 TL'si** ortaklara ulaşır; her iki eşik de
+aşıldıktan sonra ~56 TL. Fonda tutulan kısım kaybolmaz — özsermayeye, dolayısıyla
+pay değerine yazılır.
+
+**Ertelenmiş emek alacağı.** Hedef sermayeye kadar çalışan ortaklar asgari ücretle
+ve **sigortalı** çalışır; piyasa karşılığı ile aradaki fark her dönem
+`distribution_lines` içinde `kind='deferred'` satırı olarak kayda geçer ve tüm
+ortaklara görünür. Tamamen ücretsiz çalıştırma bilinçli olarak tercih edilmedi:
+peşin ücret feragati iş mahkemesinde geçersiz sayılabilir ve sigortasız
+çalıştırmanın SGK yaptırımı bütün ortaklara yansır.
 
 Dağıtım önce **taslak** olarak kaydedilir, onaylanana kadar ortaklara görünmez.
 Onaylanınca her ortak kendi payını "Kâr Payları" ekranında kalem kalem görür.
 
 ### Madde 6 — İzinsiz halka arz sınırı
 
-- Ortak sayısı tavanı ayardan gelir (varsayılan 50); tavan dolunca kayıt formu
-  kapanır ve admin onay veremez.
+- Kapalı çevre iki eşikten biriyle kapanır: **100 ortak** ya da **5.000.000 TL**
+  toplanan sermaye — hangisi önce gelirse. Kapanınca kayıt formu, üye onayı ve
+  yeni dekont kabulü hep birlikte durur.
+- Sonrasında "reklam verip herkese açmak" bir seçenek değildir: reklam ve genel
+  çağrı doğrudan halka arzdır, SPK izni ve izahname gerektirir. Halktan yasal
+  yolla para toplamanın yolu **SPK lisanslı paya dayalı kitle fonlaması
+  platformlarıdır**; tutar sınırları ve platform şartları avukat/mali müşavirle
+  fiyatlandırılmalıdır.
 - Üyelik açık değildir — her başvuru yönetim kurulu onayından geçer.
 - Platform getiri vaadi içermez; sadece geçmiş dağıtımları gösterir.
 - Duyuru ekranında bu sınır yönetime hatırlatılır.
@@ -174,7 +220,12 @@ Onaylanınca her ortak kendi payını "Kâr Payları" ekranında kalem kalem gö
   bakımdaki makineler paydaya girmez — bugün iş alamayacak bir tezgâh oranı
   yapay olarak düşürmemeli. Eşik (varsayılan %60) geçilmeden yeni makine
   alınmaması gerektiği ilgili ekranlarda yazar.
-- **Yönetim kurulu:** Üye sayısı ve tek imza karar limiti ayarlardadır.
+- **Sıralı makine alımı:** 3D baskı ile başlanır (giriş maliyeti en düşük hat).
+  Sıradaki makine türü baştan sabitlenmez — somut iş bağlantısı hangi hatta varsa
+  o alınır.
+- **Yönetim kurulu:** Üye sayısı ayarlardadır. Tek imza karar limiti sabit tutar
+  değil, toplanan sermayenin yüzdesidir (`board_solo_pct`, varsayılan %20) —
+  tavan yoktur, sermaye büyüdükçe limit birlikte büyür.
 
 ---
 

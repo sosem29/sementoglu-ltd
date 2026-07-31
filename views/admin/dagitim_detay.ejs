@@ -17,9 +17,23 @@
       <li class="sum"><span>= Net kâr</span><span class="n"><%= money(d.net_profit) %> TL</span></li>
       <li class="minus"><span>− Kanuni yedek akçe</span><span class="n">−<%= money(d.legal_reserve) %> TL</span></li>
       <li class="minus"><span>− Yatırım / yenileme fonu</span><span class="n">−<%= money(d.reserve_fund) %> TL</span></li>
-      <li class="minus"><span>− Kurucu intifa payı</span><span class="n">−<%= money(d.founder_usufruct) %> TL</span></li>
+      <% if (d.emergency_fund > 0) { %>
+      <li class="minus"><span>− Acil durum fonu
+        <span class="why">Hedef sermayeye ulaşılana kadar tutulan kısım</span></span>
+        <span class="n">−<%= money(d.emergency_fund) %> TL</span></li>
+      <% } %>
+      <li class="minus"><span>− Kurucu intifa payı
+        <% if (d.founder_usufruct === 0) { %><span class="why">Bu dönemde doğmadı — feragat</span><% } %></span>
+        <span class="n">−<%= money(d.founder_usufruct) %> TL</span></li>
       <li class="sum"><span>= Paylara dağıtılan</span><span class="n"><%= money(d.distributable) %> TL</span></li>
     </ul>
+    <% if (d.deferred_labor > 0) { %>
+    <div class="note" style="margin-top:1rem;padding:.7rem .9rem;border:1px solid var(--border);border-radius:8px;font-size:.87rem">
+      <strong>Ertelenmiş emek alacağı:</strong> <%= money(d.deferred_labor) %> TL.
+      Bu dönemde nakit çıkışı olmadı; çalışan ortakların piyasa karşılığı ile aldıkları arasındaki fark
+      kayda geçti ve <%= money(settings.gate_deferred_labor) %> TL eşiğinde ödenecek.
+    </div>
+    <% } %>
     <% if (d.note) { %><p class="hint" style="margin-top:.8rem"><%= d.note %></p><% } %>
   </div>
 
@@ -32,7 +46,8 @@
         <tr>
           <td><%= l.name %></td>
           <td><span class="badge <%= l.kind === 'dividend' ? 'info' : l.kind === 'usufruct' ? 'ok' : '' %>">
-            <%= l.kind === 'dividend' ? 'Kâr payı' : l.kind === 'usufruct' ? 'Kurucu intifa' : 'Ortak ücreti' %></span></td>
+            <%= l.kind === 'dividend' ? 'Kâr payı' : l.kind === 'usufruct' ? 'Kurucu intifa'
+                : l.kind === 'deferred' ? 'Ertelenmiş emek' : 'Ortak ücreti' %></span></td>
           <td class="num"><%= l.shares ? int(l.shares) : '—' %></td>
           <td class="num"><%= money(l.amount) %> TL</td>
         </tr>

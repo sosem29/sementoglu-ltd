@@ -7,6 +7,15 @@
   </div>
 </div>
 
+<% if (check.phase.exitDiscountActive) { %>
+<div class="alert warn">
+  <strong>Erken çıkış iskontosu (%<%= check.phase.exitDiscountPct %>):</strong>
+  Toplanan sermaye <%= money(settings.gate_exit_discount) %> TL'ye ulaşmadan yapılan devirlerde
+  alıcı tam fiyatı öder, size <strong>%<%= 100 - check.phase.exitDiscountPct %>'i</strong> ödenir;
+  aradaki fark şirkette kalır ve kalan ortaklara yazılır. Bu eşik aşılınca iskonto tamamen kalkar.
+</div>
+<% } %>
+
 <div class="alert info">
   <strong>Neden böyle:</strong> Sermaye makineye gömülüdür, kasada nakit yoktur. Şirket ayrılan ortağa ödeme yaparsa
   iş durur — bu modelin en yaygın öldüğü yer burasıdır. Bu yüzden çıkış, payın mevcut bir ortağa ya da
@@ -40,8 +49,14 @@
           <input type="number" id="shares" name="shares" min="1" max="<%= held %>" value="<%= held %>" required>
           <div class="help">
             Elinizdeki pay: <strong><%= int(held) %></strong> ·
-            güncel birim değer <strong><%= money(unit) %> TL</strong> ·
-            tamamının karşılığı <strong><%= money(held * unit) %> TL</strong>
+            güncel birim değer <strong><%= money(unit) %> TL</strong><br>
+            <% if (check.phase.exitDiscountActive) { %>
+              Tamamını devrederseniz alıcı <strong><%= money(held * unit) %> TL</strong> öder,
+              size <strong><%= money(held * unit * (1 - check.phase.exitDiscountPct / 100)) %> TL</strong> ödenir
+              (%<%= check.phase.exitDiscountPct %> erken çıkış iskontosu şirkette kalır).
+            <% } else { %>
+              Tamamının karşılığı <strong><%= money(held * unit) %> TL</strong>.
+            <% } %>
           </div>
         </div>
         <div class="field">

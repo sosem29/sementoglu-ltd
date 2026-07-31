@@ -10,6 +10,10 @@
 <div class="alert info">
   Buradaki paylar <strong>şirket tarafından değil, ayrılan ortak tarafından</strong> satılır.
   Fiyat, güncel değerlemedeki birim pay değeridir: <strong><%= money(unit) %> TL</strong> — pazarlık yoktur (Madde 4).
+  <% if (phase.exitDiscountActive) { %>
+  Erken aşamada satıcıya bu tutarın %<%= 100 - phase.exitDiscountPct %>'i ödenir, kalan %<%= phase.exitDiscountPct %>
+  şirkette kalır — <strong>alıcı olarak siz tam fiyatı ödersiniz, iskonto size değil şirkete gider.</strong>
+  <% } %>
   Devir, yönetim kurulu onayından sonra ilk pencerede tamamlanır
   <% if (windows[0]) { %>(<%= windows[0].label %>: <%= fmtDate(windows[0].opens_at) %> – <%= fmtDate(windows[0].closes_at) %>)<% } %>.
 </div>
@@ -21,7 +25,7 @@
     <div class="empty">Şu anda devre açık pay yok.</div>
   <% } else { %>
   <div class="table-scroll"><table>
-    <thead><tr><th>#</th><th>Satıcı</th><th class="num">Pay</th><th class="num">Tutar</th>
+    <thead><tr><th>#</th><th>Satıcı</th><th class="num">Pay</th><th class="num">Alıcı öder</th>
       <th>İhbar bitişi</th><th>Durum</th><th>Alıcı</th><th></th></tr></thead>
     <tbody>
       <% listings.forEach(function (t) { %>

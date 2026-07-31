@@ -21,7 +21,7 @@
       <div class="field"><label>Çalışan ortak ücretleri (TL)</label>
         <input type="text" name="salaries" value="<%= q.salaries %>">
         <div class="help">
-          <%= workers.length %> çalışan ortak · <%= q.months %> ay için önerilen: <strong><%= money(suggestedSalary) %> TL</strong>.
+          <%= workers.length %> çalışan ortak · <%= q.months %> ay için önerilen: <strong><%= money(labor.paid) %> TL</strong>.
           Bu tutar kâr payından <em>önce</em> gider olarak düşülür.
         </div></div>
       <button class="btn" type="submit">Hesapla</button>
@@ -48,9 +48,17 @@
     <% } else { %>
     <ul class="waterfall">
       <li><span>Brüt kâr</span><span class="n"><%= money(preview.gross) %> TL</span></li>
-      <li class="minus"><span>− Çalışan ortak ücretleri
-        <span class="why">Tezgâh başındaki ortak önce piyasa maaşını alır — kâr payı sonra gelir</span></span>
+      <li class="minus"><span>− Çalışan ortak ücretleri (fiilen ödenen)
+        <span class="why"><%= phase.marketSalaryActive
+          ? 'Piyasa ücreti ödeniyor — kâr payından önce gelen gider.'
+          : 'Erken aşama: asgari ücretle SİGORTALI çalışılıyor. Piyasa karşılığıyla aradaki fark aşağıda ertelenmiş alacak olarak kayda geçer.' %></span></span>
         <span class="n">−<%= money(preview.salaries) %> TL</span></li>
+      <% if (labor.deferred > 0) { %>
+      <li><span>Ertelenmiş emek alacağı (bu dönem)
+        <span class="why">Nakit çıkışı yok — <%= money(settings.gate_deferred_labor) %> TL eşiğinde ödenmek üzere kayda geçer.
+          Bugüne dek biriken: <strong><%= money(accumulatedDeferred + labor.deferred) %> TL</strong></span></span>
+        <span class="n"><%= money(labor.deferred) %> TL</span></li>
+      <% } %>
       <li class="sum"><span>= Net kâr</span><span class="n"><%= money(preview.net) %> TL</span></li>
       <li class="minus"><span>− Kanuni yedek akçe (%<%= preview.legalPct %>)
         <span class="why">TTK 519 · sermayenin %<%= settings.legal_reserve_cap_pct %>'sine kadar ·
@@ -60,8 +68,16 @@
         <span class="why">Makine bozulur, yenisi gerekir — bu paraya dokunulmaz</span></span>
         <span class="n">−<%= money(preview.reserveFund) %> TL</span></li>
       <li class="sum"><span>= Dağıtılabilir kâr</span><span class="n"><%= money(preview.distributableBase) %> TL</span></li>
+      <% if (preview.emergencyActive) { %>
+      <li class="minus"><span>− Acil durum fonu (%<%= preview.emergencyPct %>)
+        <span class="why"><%= money(settings.gate_emergency_fund) %> TL toplanana kadar dağıtılabilir kârın yarısı şirkette tutulur.
+          Kaybolmaz — özsermayeyi, dolayısıyla pay değerini yükseltir.</span></span>
+        <span class="n">−<%= money(preview.emergencyFund) %> TL</span></li>
+      <% } %>
       <li class="minus"><span>− Kurucu intifa payı (%<%= preview.usufructPct %>)
-        <span class="why">TTK 348 tavanı: dağıtılabilir kârın onda biri</span></span>
+        <span class="why"><%= preview.founderActive
+          ? 'TTK 348 tavanı: dağıtılabilir kârın onda biri.'
+          : money(settings.gate_founder) + ' TL toplanana kadar kurucu payı HİÇ DOĞMAZ — tamamen feragat, sonradan da talep edilmez.' %></span></span>
         <span class="n">−<%= money(preview.founderUsufruct) %> TL</span></li>
       <li class="sum"><span>= Paylara oranla dağıtılacak</span><span class="n"><%= money(preview.toShareholders) %> TL</span></li>
       <li><span>Pay başına<span class="why"><%= int(preview.shares) %> pay üzerinden</span></span>
@@ -85,14 +101,15 @@
   <div class="card-head"><h2>Ortak bazında önizleme</h2></div>
   <div class="table-scroll"><table>
     <thead><tr><th>Ortak</th><th class="num">Pay</th><th class="num">Oran</th>
-      <th class="num">Kâr payı</th><th class="num">İntifa</th><th class="num">Ücret</th><th class="num">Toplam</th></tr></thead>
+      <th class="num">Kâr payı</th><th class="num">İntifa</th><th class="num">Ücret</th>
+      <th class="num">Ertelenen</th><th class="num">Eline geçen</th></tr></thead>
     <tbody>
-      <% const salaryBase = workers.reduce((a, w) => a + Number(w.monthly_salary || 0), 0); %>
       <% partners.forEach(function (p) {
            const div = p.shares * preview.perShare;
            const usu = founders.some(f => f.id === p.id) ? preview.founderUsufruct / founders.length : 0;
-           const w = workers.find(x => x.id === p.id);
-           const sal = w ? preview.salaries * (salaryBase > 0 ? Number(w.monthly_salary || 0) / salaryBase : 1 / workers.length) : 0; %>
+           const l = labor.lines.find(x => x.user.id === p.id);
+           const sal = l ? l.paid : 0;
+           const def = l ? l.deferred : 0; %>
       <tr>
         <td><%= p.name %>
           <% if (p.is_founder) { %><span class="badge ok">Kurucu</span><% } %>
@@ -102,6 +119,7 @@
         <td class="num"><%= money(div) %></td>
         <td class="num"><%= usu ? money(usu) : '—' %></td>
         <td class="num"><%= sal ? money(sal) : '—' %></td>
+        <td class="num"><%= def ? money(def) : '—' %></td>
         <td class="num"><strong><%= money(div + usu + sal) %> TL</strong></td>
       </tr>
       <% }) %>
@@ -115,7 +133,8 @@
   <% if (dists.length === 0) { %><div class="empty">Kayıt yok.</div><% } else { %>
   <div class="table-scroll"><table>
     <thead><tr><th>Dönem</th><th class="num">Brüt</th><th class="num">Net</th><th class="num">Yedek</th>
-      <th class="num">Fon</th><th class="num">İntifa</th><th class="num">Dağıtılan</th><th>Durum</th><th></th></tr></thead>
+      <th class="num">Fon</th><th class="num">Acil durum</th><th class="num">İntifa</th>
+      <th class="num">Dağıtılan</th><th>Durum</th><th></th></tr></thead>
     <tbody>
       <% dists.forEach(function (d) { %>
       <tr>
@@ -124,6 +143,7 @@
         <td class="num"><%= money(d.net_profit) %></td>
         <td class="num"><%= money(d.legal_reserve) %></td>
         <td class="num"><%= money(d.reserve_fund) %></td>
+        <td class="num"><%= money(d.emergency_fund) %></td>
         <td class="num"><%= money(d.founder_usufruct) %></td>
         <td class="num"><strong><%= money(d.distributable) %></strong></td>
         <td><span class="badge <%= label('distribution', d.status).cls %>"><%= label('distribution', d.status).text %></span></td>

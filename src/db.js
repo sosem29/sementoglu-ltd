@@ -34,7 +34,7 @@ const DEFAULT_SETTINGS = {
   lock_months: '24',               // bağlılık süresi
   notice_months: '3',              // çıkış ihbar süresi
   annual_transfer_cap_pct: '20',   // yıllık el değiştirme tavanı (özsermayenin %'si)
-  max_partners: '50',              // ortak sayısı tavanı
+  max_partners: '100',             // ortak sayısı tavanı — kapalı çevre sınırı
   window_months: '1,4,7,10',       // giriş/çıkış pencerelerinin açıldığı aylar
   window_day_start: '1',
   window_day_end: '15',
@@ -45,10 +45,43 @@ const DEFAULT_SETTINGS = {
   founder_usufruct_pct: '10',      // kurucu intifa senedi (TTK 348 tavanı = 1/10)
   distribution_period: 'Çeyreklik',
 
+  // --- Aşama eşikleri. Hepsi "toplanan sermaye" üzerinden ölçülür:
+  //     ortaklardan gelen onaylı dekontların toplamı (esas sermaye değil).
+  gate_emergency_fund: '2500000',  // bu tutara kadar acil durum fonu ayrılır
+  emergency_fund_pct: '50',        // dağıtılabilir kârın yarısı fonda tutulur
+  gate_market_salary: '2500000',   // bu tutara kadar çalışan ortak asgari ücretle
+  gate_founder: '5000000',         // bu tutara kadar kurucu payı DOĞMAZ (feragat)
+  gate_closed_circle: '5000000',   // kapalı çevre bu tutarda ya da tavan ortakta biter
+  gate_deferred_labor: '7500000',  // birikmiş ertelenmiş emek alacağı bu tutarda ödenir
+
+  exit_discount_pct: '15',         // erken çıkışta satıcıdan kesilen, şirkette kalan pay
+  gate_exit_discount: '2500000',   // bu tutarın altında çıkışlarda iskonto uygulanır
+
+  // Erken aşamada çalışan ortağa fiilen ödenen aylık tutar. Asgari ücretin
+  // İŞVERENE TOPLAM MALİYETİ (brüt + SGK işveren payı) yazılmalı; güncel
+  // rakamı mali müşavirden alıp buradan güncelleyin. Aşağıdaki değer örnektir.
+  min_wage_monthly: '30000',
+
   board_size: '3',
-  board_solo_limit: '100000',      // YK üyesinin tek başına karar alabileceği tutar
-  target_utilization_pct: '60',    // 2. makine için gereken doluluk eşiği
+  // YK üyesinin tek imzayla karar limiti: toplanan sermayenin yüzdesi.
+  // Tavan yoktur — sermaye büyüdükçe limit de birlikte büyür.
+  board_solo_pct: '20',
+  target_utilization_pct: '60',    // yeni makine için gereken doluluk eşiği
 };
+
+/** Şemaya sonradan eklenen sütunlar — mevcut veritabanını bozmadan tamamla. */
+function ensureColumn(table, column, definition) {
+  const cols = db.prepare(`PRAGMA table_info(${table})`).all();
+  if (!cols.some((c) => c.name === column)) {
+    db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+  }
+}
+ensureColumn('users', 'monthly_salary_paid', 'REAL NOT NULL DEFAULT 0');
+ensureColumn('distributions', 'emergency_fund', 'REAL NOT NULL DEFAULT 0');
+ensureColumn('distributions', 'deferred_labor', 'REAL NOT NULL DEFAULT 0');
+ensureColumn('transfers', 'discount_pct', 'REAL NOT NULL DEFAULT 0');
+ensureColumn('transfers', 'seller_amount', 'REAL');
+ensureColumn('transfers', 'company_amount', 'REAL');
 
 function getSetting(key) {
   const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(key);
@@ -89,4 +122,8 @@ function log(userId, action, detail) {
   );
 }
 
-module.exports = { db, DATA_DIR, UPLOAD_DIR, getSetting, getNumber, setSetting, allSettings, log, DEFAULT_SETTINGS };
+module.exports = {
+  db, DATA_DIR, UPLOAD_DIR,
+  getSetting, getNumber, setSetting, allSettings, seedDefaultSettings,
+  log, DEFAULT_SETTINGS,
+};

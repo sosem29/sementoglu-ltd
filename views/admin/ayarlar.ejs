@@ -28,7 +28,7 @@
         <div class="field"><label>Yıllık el değiştirme tavanı (%)</label>
           <input type="number" name="annual_transfer_cap_pct" value="<%= s.annual_transfer_cap_pct %>"></div>
         <div class="field"><label>Ortak sayısı tavanı</label><input type="number" name="max_partners" value="<%= s.max_partners %>">
-          <div class="help">Madde 6 · 30–50 arası önerilir</div></div>
+          <div class="help">Madde 6 · kapalı çevrenin üst sınırı</div></div>
       </div>
       <div class="row">
         <div class="field"><label>Pencere ayları</label><input type="text" name="window_months" value="<%= s.window_months %>">
@@ -76,11 +76,49 @@
     </div>
 
     <div class="card">
+      <div class="card-head"><h2>Aşama eşikleri</h2></div>
+      <p class="hint" style="margin-top:-.4rem">
+        Hepsi <strong>toplanan sermaye</strong> (onaylı dekont toplamı) üzerinden ölçülür —
+        ticaret sicilindeki esas sermaye ile karıştırmayın.
+      </p>
+      <div class="row">
+        <div class="field"><label>Acil durum fonu biter (TL)</label>
+          <input type="text" name="gate_emergency_fund" value="<%= s.gate_emergency_fund %>"></div>
+        <div class="field"><label>Acil durum fonu oranı (%)</label>
+          <input type="number" name="emergency_fund_pct" value="<%= s.emergency_fund_pct %>">
+          <div class="help">Dağıtılabilir kârdan tutulan kısım</div></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>Piyasa ücretine geçiş (TL)</label>
+          <input type="text" name="gate_market_salary" value="<%= s.gate_market_salary %>"></div>
+        <div class="field"><label>Fiilen ödenen aylık ücret (TL)</label>
+          <input type="text" name="min_wage_monthly" value="<%= s.min_wage_monthly %>">
+          <div class="help">Asgari ücretin işverene toplam maliyeti</div></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>Kurucu payı başlar (TL)</label>
+          <input type="text" name="gate_founder" value="<%= s.gate_founder %>">
+          <div class="help">Bu tutara kadar hiç doğmaz</div></div>
+        <div class="field"><label>Kapalı çevre biter (TL)</label>
+          <input type="text" name="gate_closed_circle" value="<%= s.gate_closed_circle %>"></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>Emek alacağı ödenir (TL)</label>
+          <input type="text" name="gate_deferred_labor" value="<%= s.gate_deferred_labor %>"></div>
+        <div class="field"><label>Erken çıkış iskontosu (%)</label>
+          <input type="number" name="exit_discount_pct" value="<%= s.exit_discount_pct %>"></div>
+        <div class="field"><label>İskonto şu tutara kadar (TL)</label>
+          <input type="text" name="gate_exit_discount" value="<%= s.gate_exit_discount %>"></div>
+      </div>
+    </div>
+
+    <div class="card">
       <div class="card-head"><h2>Madde 7 — Yönetim</h2></div>
       <div class="row">
         <div class="field"><label>Yönetim kurulu üye sayısı</label><input type="number" name="board_size" value="<%= s.board_size %>"></div>
-        <div class="field"><label>Tek imza karar limiti (TL)</label>
-          <input type="text" name="board_solo_limit" value="<%= s.board_solo_limit %>"></div>
+        <div class="field"><label>Tek imza karar limiti (sermayenin %'si)</label>
+          <input type="number" name="board_solo_pct" value="<%= s.board_solo_pct %>">
+          <div class="help">Tavan yok — sermaye büyüdükçe limit birlikte büyür.</div></div>
       </div>
       <div class="field"><label>Yeni makine için doluluk eşiği (%)</label>
         <input type="number" name="target_utilization_pct" value="<%= s.target_utilization_pct %>">

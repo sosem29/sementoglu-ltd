@@ -17,7 +17,8 @@
         : (windows[0] ? 'Sıradaki: ' + windows[0].label + ' (' + fmtDate(windows[0].opens_at) + ')' : '—') %></div></div>
   <div class="stat"><div class="label">Birim pay değeri</div>
     <div class="value"><%= money(unit) %> <small>TL</small></div>
-    <div class="foot">devir fiyatı — pazarlık yok</div></div>
+    <div class="foot">devir fiyatı — pazarlık yok<% if (phase.exitDiscountActive) { %><br>
+      erken çıkış iskontosu %<%= phase.exitDiscountPct %> uygulanıyor<% } %></div></div>
 </div>
 
 <div class="card">
@@ -44,7 +45,18 @@
           <% if (t.board_note) { %><br><span class="hint"><%= t.board_note %></span><% } %>
           <% if (t.reason) { %><br><span class="hint">Gerekçe: <%= t.reason %></span><% } %></td>
         <td><%= t.buyer_name || '—' %></td>
-        <td class="num"><%= money(t.shares * (t.unit_price || unit)) %> TL</td>
+        <td class="num">
+          <% const pr = t.status === 'completed'
+               ? { buyerPays: t.shares * (t.unit_price || unit), sellerGets: t.seller_amount, companyKeeps: t.company_amount, discountPct: t.discount_pct }
+               : { buyerPays: t.shares * (t.unit_price || unit),
+                   sellerGets: t.shares * (t.unit_price || unit) * (1 - (phase.exitDiscountActive ? phase.exitDiscountPct : 0) / 100),
+                   companyKeeps: t.shares * (t.unit_price || unit) * ((phase.exitDiscountActive ? phase.exitDiscountPct : 0) / 100),
+                   discountPct: phase.exitDiscountActive ? phase.exitDiscountPct : 0 }; %>
+          <strong><%= money(pr.buyerPays) %> TL</strong>
+          <% if (pr.discountPct > 0) { %>
+            <br><span class="hint">satıcı <%= money(pr.sellerGets) %><br>şirket <%= money(pr.companyKeeps) %></span>
+          <% } %>
+        </td>
         <td style="min-width:230px">
           <div class="btn-row">
           <% if (t.status === 'notice') { %>

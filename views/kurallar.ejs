@@ -13,14 +13,61 @@
   görüşü alınmalıdır. Aşağıdaki maddeler avukata gitmeden önce ne istediğinizi netleştirmek içindir.
 </div>
 
+<div class="card rules-doc">
+  <h2 style="border-top:0;margin-top:0;padding-top:0">Aşama merdiveni</h2>
+  <p>
+    Kuralların bir kısmı sabit değil — <strong>toplanan sermaye</strong> büyüdükçe gevşer.
+    Erken aşama daha sıkıdır: ortağın eline geçen kâr azdır, kurucu payı doğmaz, çalışan ortak
+    asgari ücretle çalışır, erken çıkanın fiyatı kırılır. Şirket kendini ispatladıkça bunlar kalkar.
+  </p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Toplanan sermaye</th><th>Ne değişir</th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="mono"><strong>0 – <%= money(s.gate_emergency_fund) %></strong></td>
+          <td>
+            Dağıtılabilir kârın <strong>%<%= s.emergency_fund_pct %>'si acil durum fonunda</strong> tutulur ·
+            çalışan ortaklar <strong>asgari ücretle sigortalı</strong>, fark ertelenmiş alacak olarak birikir ·
+            erken çıkışta <strong>%<%= s.exit_discount_pct %> iskonto</strong> ·
+            kurucu payı <strong>doğmaz</strong>
+          </td>
+        </tr>
+        <tr>
+          <td class="mono"><strong><%= money(s.gate_emergency_fund) %></strong></td>
+          <td>Acil durum fonu durur · çalışan ortaklar <strong>piyasa ücretine</strong> geçer ·
+            çıkış iskontosu <strong>kalkar</strong></td>
+        </tr>
+        <tr>
+          <td class="mono"><strong><%= money(s.gate_founder) %></strong><br>
+            <span class="hint">veya <%= int(s.max_partners) %> ortak</span></td>
+          <td><strong>Kurucu payı başlar</strong> (%<%= s.founder_usufruct_pct %>) ·
+            <strong>kapalı çevre kapanır</strong>, yeni ortak alınmaz</td>
+        </tr>
+        <tr>
+          <td class="mono"><strong><%= money(s.gate_deferred_labor) %></strong></td>
+          <td>Erken dönemde biriken <strong>ertelenmiş emek alacağı ödenir</strong> —
+            yönetim kurulu önerir, ortaklar onaylar</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="hint" style="margin-top:.8rem">
+    "Toplanan sermaye" = ortaklardan gelen onaylı dekontların toplamı. Ticaret sicilindeki esas sermaye
+    ayrı bir kalemdir ve kademeli olarak artırılır.
+    Yönetim kurulu üyesinin tek imza karar limiti de buna bağlıdır: toplanan sermayenin
+    <strong>%<%= s.board_solo_pct %></strong>'si, tavan yoktur.
+  </p>
+</div>
+
 <div class="grid g2">
 <div>
 
 <div class="card rules-doc">
-  <h2><span class="num">Madde 1</span> — Likidite ve çıkış</h2>
+  <h2 style="border-top:0;margin-top:0;padding-top:0"><span class="num">Madde 1</span> — Likidite ve çıkış</h2>
   <p>
     Bu modelin en tehlikeli noktası: <em>"isteyen istediği zaman girer, isteyen istediği zaman çıkar"</em> ile
-    <em>"para makineye gömülü"</em> aynı anda olmaz. Sermaye CNC ve lazere yatırıldıysa kasada nakit yoktur;
+    <em>"para makineye gömülü"</em> aynı anda olmaz. Sermaye makineye yatırıldıysa kasada nakit yoktur;
     üç ortak aynı anda çıkmak isterse makine satılamaz, iş durur. Bu modelin en yaygın öldüğü yer burasıdır.
   </p>
   <p><strong>Kural:</strong> Çıkış, şirketin ortağa para vermesi değil, <strong>payın başkasına satılmasıdır.</strong>
@@ -36,6 +83,21 @@
     <li><strong>Yıllık tavan:</strong> Bir yılda özsermayenin en fazla <strong>%<%= s.annual_transfer_cap_pct %></strong>'si el değiştirebilir.</li>
   </ol>
   <p><strong>Pencere:</strong> Giriş ve çıkış "her an" değil, <strong>3 ayda bir</strong> belirli tarihlerde yapılır.</p>
+
+  <h3>Erken çıkış iskontosu</h3>
+  <p>
+    Toplanan sermaye <strong><%= money(s.gate_exit_discount) %> TL</strong>'ye ulaşmadan yapılan devirlerde
+    <strong>alıcı tam fiyatı öder, satıcıya %<%= 100 - Number(s.exit_discount_pct) %>'i ödenir;</strong>
+    aradaki %<%= s.exit_discount_pct %> şirkette kalır ve özsermayeye yazılır.
+    İskonto alıcıya değil şirkete gider — yani kalan ortaklara.
+    Eşik aşılınca iskonto tamamen kalkar.
+  </p>
+  <p class="hint">
+    Neden gizli bir "feragat" yerine açık iskonto: fonda biriken para şirketin malıdır, kişisel hesap değildir.
+    "Çıkan ortak biriken paydan feragat eder" demek ya hiçbir şey yapmaz ya da fiyatı gizlice kırar —
+    ikisi de Madde 4'teki "tek formül, pazarlık yok" ilkesini bozar. Bu yüzden kural açık, oranı belli
+    ve herkese aynı uygulanır.
+  </p>
   <div class="table-scroll">
     <table>
       <thead><tr><th>Yaklaşan pencereler</th><th>Açılış</th><th>Kapanış</th></tr></thead>
@@ -72,7 +134,9 @@
   <ul>
     <li><strong>Kurucu intifa senedi (TTK 348):</strong> Sermaye koymadan kâra ortak olma hakkı.
       Kanuni tavanı dağıtılabilir kârın <strong>onda biri</strong>. A.Ş.'de yasaldır ve yeni ortak girdikçe sulanmaz.
-      Platformda uygulanan oran: <strong>%<%= s.founder_usufruct_pct %></strong>.</li>
+      Platformda uygulanan oran: <strong>%<%= s.founder_usufruct_pct %></strong>.
+      <br><strong>Kurucu, toplanan sermaye <%= money(s.gate_founder) %> TL'ye ulaşana kadar bu payı almaz.</strong>
+      O dönemin payı biriktirilmez, sonradan da talep edilmez — tamamen feragat edilir.</li>
     <li><strong>Yönetim ücreti:</strong> Şirketi fiilen yöneten kişi maaş + prim alır.</li>
     <li><strong>Normal pay:</strong> Koyduğu sermaye karşılığı, diğer ortaklarla aynı statüde.</li>
   </ul>
@@ -115,13 +179,34 @@
     <li><span>1. Kanuni yedek akçe<span class="why">TTK 519 · sermayenin %<%= s.legal_reserve_cap_pct %>'sine ulaşana kadar</span></span><span class="n">%<%= s.legal_reserve_pct %></span></li>
     <li><span>2. Yatırım / yenileme fonu<span class="why">Makine bozulur, yenisi gerekir — bu paraya dokunulmaz</span></span><span class="n">%<%= s.reserve_fund_pct %></span></li>
     <li><span>3. Kurucu intifa payı<span class="why">TTK 348 tavanı: dağıtılabilir kârın 1/10'u</span></span><span class="n">%<%= s.founder_usufruct_pct %></span></li>
-    <li class="sum"><span>4. Kalan → paylara oranla dağıtım</span><span class="n">pro-rata</span></li>
+    <li><span>4. Acil durum fonu<span class="why">Yalnız toplanan sermaye <%= money(s.gate_emergency_fund) %> TL'ye ulaşana kadar. Şirkette kalır, özsermayeye yazılır.</span></span><span class="n">%<%= s.emergency_fund_pct %></span></li>
+    <li class="sum"><span>5. Kalan → paylara oranla dağıtım</span><span class="n">pro-rata</span></li>
   </ul>
+  <div class="alert warn" style="margin-top:.9rem">
+    <strong>Erken aşamada ortağın eline geçen daha azdır.</strong> 100 TL net kârda acil durum fonu
+    yürürlükteyken ortaklara giden kısım yaklaşık <strong>31 TL</strong>'dir (fon bittikten ve kurucu payı
+    başladıktan sonra ~56 TL). Fonda tutulan para kaybolmaz — özsermayeye, dolayısıyla pay değerine yazılır.
+  </div>
   <h3 style="margin-top:1.2rem">Çalışan ortak / yatıran ortak ayrımı</h3>
   <p>
     Tezgâhın başında duran, iş takip eden, müşteri bulan ortak <strong>önce piyasa koşullarında maaşını alır</strong>;
     kâr payı ondan sonra gelir. Maaş kâr payından önce gelen bir <em>giderdir</em>.
   </p>
+  <h3>Erken aşama: asgari ücret + ertelenmiş alacak</h3>
+  <p>
+    Toplanan sermaye <strong><%= money(s.gate_market_salary) %> TL</strong>'ye ulaşana kadar çalışan ortaklar
+    <strong>asgari ücretle ve sigortalı</strong> çalışır. Piyasa karşılığı ile fiilen aldıkları arasındaki fark
+    her dönem <strong>ertelenmiş emek alacağı</strong> olarak sisteme yazılır; tutarı bütün ortaklar görür.
+    Bu birikmiş alacak, sermaye <strong><%= money(s.gate_deferred_labor) %> TL</strong>'ye ulaşınca
+    yönetim kurulunun önerisi ve ortakların onayıyla ödenir.
+  </p>
+  <div class="alert err" style="margin-bottom:.9rem">
+    <strong>Neden tamamen ücretsiz değil:</strong> Ortak da olsa bağımlılık ilişkisiyle çalışan kişi
+    iş mahkemesinde işçi sayılabilir ve ücretten peşinen feragat geçerli sayılmayabilir. Üstüne sigortasız
+    çalıştırmanın SGK yaptırımı (idari para cezası, geriye dönük prim, gecikme zammı) <strong>bütün
+    ortaklara</strong> yansır. Nakit yakımını düşük tutma amacı aynen korunuyor, ama riski şirkete
+    yüklemeden.
+  </div>
   <div class="alert err" style="margin-bottom:0">
     Bu baştan yazılmazsa 6 ay sonra <em>"ben çalışıyorum, sen evde oturuyorsun, aynı parayı alıyoruz"</em>
     kavgası kesin çıkar. Çok ortaklı işlerin çoğu buradan dağılır.
@@ -144,18 +229,38 @@
       <div class="d">Platform geçmiş dağıtımları gösterir, gelecek getiri taahhüt etmez.</div></div></li>
     <li><span class="mark pass">✓</span><div><div class="t">Ortak sayısına tavan koyun</div>
       <div class="d">Esas sözleşmeye yazılan tavan: <strong><%= s.max_partners %> ortak</strong>.
-        A.Ş.'de 500 pay sahibini geçerseniz otomatik halka açık sayılırsınız.</div></div></li>
+        SPK mevzuatına göre pay sahibi 500'ü aşarsa şirket otomatik olarak halka açık sayılır.</div></div></li>
   </ul>
+
+  <h3>Kapalı çevre ne zaman biter, sonra ne olur</h3>
+  <p>
+    Kapalı çevre iki eşikten biriyle kapanır — <strong><%= int(s.max_partners) %> ortak</strong> ya da
+    <strong><%= money(s.gate_closed_circle) %> TL</strong> toplanan sermaye, hangisi önce gelirse.
+    O noktada yeni ortak alımı durur.
+  </p>
+  <div class="alert err">
+    <strong>Sonrasında "reklam verip herkese açarız" diye bir yol yoktur.</strong>
+    Reklam ve genel çağrı doğrudan halka arzdır; SPK izni, izahname ve aracı kurum gerektirir —
+    bu ölçekte gerçekçi değildir. Halktan yasal olarak para toplamanın yolu
+    <strong>SPK lisanslı paya dayalı kitle fonlaması platformlarıdır.</strong>
+    Tutar sınırları ve platform şartları vardır; kapalı çevre dolduğunda avukat ve mali müşavirle
+    bu yol fiyatlandırılacak, ondan önce hiçbir duyuru yapılmayacaktır.
+  </div>
 </div>
 
 <div class="card rules-doc">
   <h2><span class="num">Madde 7</span> — Yönetim ve işletme gerçekleri</h2>
   <ul>
-    <li><strong>Sıralı makine alımı:</strong> <%= money(s.initial_capital) %> TL bu ekipman listesi için azdır.
-      Hepsini birden almaya kalkmayın: önce bir makine, nakit akışı otursun, sonra ikincisi.
-      <strong>Doluluk oranı %<%= s.target_utilization_pct %>'ı geçmeden ikinci makine alınmaz</strong> — platform bu eşiği ekranda gösterir.</li>
+    <li><strong>Başlangıç: 3D baskı.</strong> <%= money(s.initial_capital) %> TL, CNC + lazer + 3D printer'ı
+      birden almaya yetmez. Bu yüzden <strong>3D baskı ile başlanır</strong> — giriş maliyeti en düşük olan hat budur.
+      Kârlı bir düzen kurulduktan sonra sıradaki makine <em>fırsata göre</em> seçilir: CNC, fiber lazer,
+      nakış makinesi (tek kafa / çok kafa) ya da o gün önümüze çıkan başka bir hat.
+      Makine türü baştan sabitlenmez; <strong>somut iş bağlantısı hangi hatta varsa o alınır.</strong></li>
+    <li><strong>Doluluk eşiği:</strong> Ortalama doluluk %<%= s.target_utilization_pct %>'ı geçmeden
+      yeni makine alınmaz — platform bu eşiği ekranda gösterir.</li>
     <li><strong>Karar mekanizması devredilir:</strong> <%= s.board_size %> kişilik yönetim kurulu seçilir.
-      <strong><%= money(s.board_solo_limit) %> TL</strong> altındaki kararları tek başına alabilirler.
+      Toplanan sermayenin <strong>%<%= s.board_solo_pct %></strong>'sine kadar olan kararları tek başına alabilirler
+      (bugün için <strong><%= money(boardSolo) %> TL</strong>); tavan yoktur, sermaye büyüdükçe limit birlikte büyür.
       Her şeyi tüm ortaklara sormaya kalkarsanız hiçbir şey olmaz.</li>
     <li><strong>Asıl darboğaz makine değil, iş bulmaktır.</strong> Bu sektörde atıl kapasiteyle dolu atölye çoktur.
       Ekipmana para bağlamadan önce elde en az 2–3 düzenli müşteri veya somut iş bağlantısı olmalıdır.</li>

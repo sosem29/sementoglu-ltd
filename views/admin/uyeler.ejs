@@ -26,7 +26,12 @@
         <td><%= u.joined_at ? fmtDate(u.joined_at) : '—' %></td>
         <td>
           <% if (u.is_founder) { %><span class="badge ok">Kurucu intifa</span><% } %>
-          <% if (u.is_working_partner) { %><span class="badge info">Çalışan · <%= money(u.monthly_salary) %> TL/ay</span><% } %>
+          <% if (u.is_working_partner) { %>
+            <span class="badge info">Çalışan · <%= money(phase.marketSalaryActive ? u.monthly_salary : u.monthly_salary_paid) %> TL/ay</span>
+            <% if (!phase.marketSalaryActive && u.monthly_salary > u.monthly_salary_paid) { %>
+              <br><span class="badge warn">+<%= money(u.monthly_salary - u.monthly_salary_paid) %> TL/ay ertelenmiş</span>
+            <% } %>
+          <% } %>
         </td>
         <td>
           <div class="btn-row">
@@ -52,8 +57,15 @@
                 <input type="checkbox" name="is_working_partner" value="1" <%= u.is_working_partner ? 'checked' : '' %>>
                 Çalışan ortak</label>
                 <div class="help">Maaşı kâr payından önce gider olarak düşülür.</div></div>
-              <div class="field"><label>Aylık ücret (TL)</label>
-                <input type="text" name="monthly_salary" value="<%= u.monthly_salary %>"></div>
+              <div class="row">
+                <div class="field"><label>Piyasa ücreti (TL/ay)</label>
+                  <input type="text" name="monthly_salary" value="<%= u.monthly_salary %>">
+                  <div class="help">Bu işin piyasadaki karşılığı</div></div>
+                <div class="field"><label>Fiilen ödenen (TL/ay)</label>
+                  <input type="text" name="monthly_salary_paid" value="<%= u.monthly_salary_paid %>">
+                  <div class="help">Erken aşamada asgari ücret maliyeti. Aradaki fark
+                    ertelenmiş emek alacağı olarak birikir.</div></div>
+              </div>
               <div class="field"><label class="check">
                 <input type="checkbox" name="is_founder" value="1" <%= u.is_founder ? 'checked' : '' %>>
                 Kurucu intifa senedi sahibi</label>

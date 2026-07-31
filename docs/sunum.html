@@ -1,0 +1,1547 @@
+<title>Ortaklık — Ne Yapıyoruz, Nasıl İşliyor</title>
+
+<style>
+  :root {
+    --paper:      #F8F8F6;
+    --paper-2:    #FFFFFF;
+    --paper-3:    #EFEFEA;
+    --ink:        #191D1E;
+    --ink-2:      #4A5254;
+    --ink-3:      #767E80;
+    --rule:       #DEDFD8;
+    --rule-2:     #C8CAC1;
+    --dye:        #22409E;
+    --dye-soft:   #E7EAF6;
+    --guard:      #2C6249;
+    --guard-soft: #E4EFE8;
+    --limit:      #96600B;
+    --limit-soft: #F7EEDC;
+    --alarm:      #9E2B1C;
+    --alarm-soft: #F8E7E3;
+    --on-bar:     #FFFFFF;
+
+    --display: "Helvetica Neue", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    --body: Georgia, "Times New Roman", "Noto Serif", serif;
+    --data: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+
+    --pad: clamp(1.1rem, 4vw, 2rem);
+    --col: 34rem;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper:      #14171A;
+      --paper-2:    #1B1F23;
+      --paper-3:    #232830;
+      --ink:        #EEF0EE;
+      --ink-2:      #B3BAB9;
+      --ink-3:      #858D8D;
+      --rule:       #2E343A;
+      --rule-2:     #414951;
+      --dye:        #8FA9F2;
+      --dye-soft:   #1C2540;
+      --guard:      #6FC49B;
+      --guard-soft: #16281F;
+      --limit:      #DDA94A;
+      --limit-soft: #2A2214;
+      --alarm:      #F08A78;
+      --alarm-soft: #2E1A16;
+      --on-bar:     #12150F;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper:      #14171A;
+    --paper-2:    #1B1F23;
+    --paper-3:    #232830;
+    --ink:        #EEF0EE;
+    --ink-2:      #B3BAB9;
+    --ink-3:      #858D8D;
+    --rule:       #2E343A;
+    --rule-2:     #414951;
+    --dye:        #8FA9F2;
+    --dye-soft:   #1C2540;
+    --guard:      #6FC49B;
+    --guard-soft: #16281F;
+    --limit:      #DDA94A;
+    --limit-soft: #2A2214;
+    --alarm:      #F08A78;
+    --alarm-soft: #2E1A16;
+    --on-bar:     #12150F;
+  }
+  :root[data-theme="light"] {
+    --paper:      #F8F8F6;
+    --paper-2:    #FFFFFF;
+    --paper-3:    #EFEFEA;
+    --ink:        #191D1E;
+    --ink-2:      #4A5254;
+    --ink-3:      #767E80;
+    --rule:       #DEDFD8;
+    --rule-2:     #C8CAC1;
+    --dye:        #22409E;
+    --dye-soft:   #E7EAF6;
+    --guard:      #2C6249;
+    --guard-soft: #E4EFE8;
+    --limit:      #96600B;
+    --limit-soft: #F7EEDC;
+    --alarm:      #9E2B1C;
+    --alarm-soft: #F8E7E3;
+    --on-bar:     #FFFFFF;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--body);
+    font-size: 19px;
+    line-height: 1.72;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* ---------------------------------------------------------- shell */
+
+  /* Tek sütun: düz metin de, tablo da aynı sol/sağ hizada dursun.
+     Ölçü ~72 karakter — Georgia 19px için rahat okunur genişlik. */
+  .doc { max-width: 42rem; margin: 0 auto; padding: 0 var(--pad); }
+  .col { max-width: 100%; }
+
+  section { padding: clamp(3rem, 8vw, 5.5rem) 0; border-top: 1px solid var(--rule); }
+  section:first-of-type { border-top: 0; }
+
+  /* ---------------------------------------------------------- type */
+
+  h1, h2, h3, .eyebrow, .num, .chip, .btn, th, .stat-v, .tab {
+    font-family: var(--display);
+  }
+
+  h1 {
+    font-size: clamp(2.1rem, 7vw, 3.5rem);
+    line-height: 1.04;
+    letter-spacing: -0.033em;
+    font-weight: 800;
+    margin: 0 0 1.2rem;
+    text-wrap: balance;
+  }
+  h2 {
+    font-size: clamp(1.6rem, 4.6vw, 2.35rem);
+    line-height: 1.12;
+    letter-spacing: -0.028em;
+    font-weight: 800;
+    margin: 0 0 .35rem;
+    text-wrap: balance;
+  }
+  h3 {
+    font-size: 1.06rem;
+    line-height: 1.3;
+    letter-spacing: -0.012em;
+    font-weight: 700;
+    margin: 0 0 .4rem;
+  }
+  p { margin: 0 0 1.1rem; }
+  p:last-child { margin-bottom: 0; }
+
+  .eyebrow {
+    font-size: .69rem;
+    font-weight: 700;
+    letter-spacing: .17em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    margin: 0 0 1.1rem;
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+  }
+  .eyebrow::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--rule);
+  }
+
+  .lede {
+    font-size: clamp(1.1rem, 2.6vw, 1.3rem);
+    line-height: 1.55;
+    color: var(--ink-2);
+    margin-bottom: 1.6rem;
+  }
+  .answer {
+    font-family: var(--display);
+    font-size: clamp(1.15rem, 3vw, 1.45rem);
+    line-height: 1.4;
+    font-weight: 700;
+    letter-spacing: -0.017em;
+    margin: 0 0 1.4rem;
+    padding-left: 1rem;
+    border-left: 3px solid var(--dye);
+    text-wrap: balance;
+  }
+  strong { font-weight: 700; color: var(--ink); }
+  em { font-style: italic; }
+  a { color: var(--dye); text-underline-offset: 3px; }
+  a:focus-visible, button:focus-visible {
+    outline: 2px solid var(--dye);
+    outline-offset: 3px;
+    border-radius: 3px;
+  }
+  .tl { font-family: var(--data); font-variant-numeric: tabular-nums; }
+
+  /* ---------------------------------------------------------- title block */
+
+  .masthead { padding: clamp(2.5rem, 8vw, 4.5rem) 0 clamp(2rem, 5vw, 3rem); }
+  .stamp {
+    display: inline-block;
+    font-family: var(--display);
+    font-size: .68rem;
+    font-weight: 800;
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    color: var(--limit);
+    background: var(--limit-soft);
+    padding: .4rem .75rem;
+    margin-bottom: 1.6rem;
+  }
+  /* Kenarlıklar hücrelerin üstünde: son satır eksik kalırsa boş gri kutu çıkmaz. */
+  .specs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    border-top: 1px solid var(--rule);
+    border-left: 1px solid var(--rule);
+    margin-top: 2.2rem;
+  }
+  .spec {
+    padding: .8rem .95rem;
+    border-right: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+  }
+  .spec dt {
+    font-family: var(--display);
+    font-size: .64rem;
+    font-weight: 700;
+    letter-spacing: .13em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    margin-bottom: .28rem;
+  }
+  .spec dd {
+    margin: 0;
+    font-family: var(--display);
+    font-size: .95rem;
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: -0.008em;
+  }
+  .spec dd b {
+    font-family: var(--data);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---------------------------------------------------------- blocks */
+
+  .note {
+    border: 1px solid var(--rule);
+    border-left: 3px solid var(--ink-3);
+    background: var(--paper-2);
+    padding: 1.05rem 1.2rem;
+    margin: 1.6rem 0;
+    font-size: .95rem;
+    line-height: 1.6;
+  }
+  .note.guard { border-left-color: var(--guard); background: var(--guard-soft); }
+  .note.limit { border-left-color: var(--limit); background: var(--limit-soft); }
+  .note.alarm { border-left-color: var(--alarm); background: var(--alarm-soft); }
+  .note.dye   { border-left-color: var(--dye);   background: var(--dye-soft); }
+  .note h3 { margin-bottom: .35rem; }
+
+  .pull {
+    margin: 2rem 0;
+    padding: 1.5rem 0;
+    border-top: 2px solid var(--ink);
+    border-bottom: 1px solid var(--rule);
+  }
+  .pull .n {
+    font-family: var(--display);
+    font-size: clamp(2.4rem, 8vw, 3.6rem);
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    display: block;
+  }
+  .pull .n small { font-size: .34em; font-weight: 700; letter-spacing: 0; margin-left: .25em; }
+  .pull .c { margin-top: .6rem; color: var(--ink-2); font-size: .96rem; line-height: 1.5; }
+
+  /* ---------------------------------------------------------- chips */
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    font-size: .68rem;
+    font-weight: 700;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    padding: .25rem .55rem;
+    white-space: nowrap;
+  }
+  .chip.guard { color: var(--guard); background: var(--guard-soft); }
+  .chip.limit { color: var(--limit); background: var(--limit-soft); }
+  .chip.alarm { color: var(--alarm); background: var(--alarm-soft); }
+  .chip.dye   { color: var(--dye);   background: var(--dye-soft); }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.4rem;
+    padding: 1.1rem 1.2rem;
+    border: 1px solid var(--rule);
+    background: var(--paper-2);
+    margin: 1.8rem 0;
+    font-size: .9rem;
+    line-height: 1.45;
+  }
+  .legend > div { flex: 1 1 13rem; }
+  .legend .chip { display: flex; width: fit-content; margin-bottom: .45rem; }
+
+  /* ---------------------------------------------------------- rule cards */
+
+  .rules { display: grid; gap: 1px; background: var(--rule); border: 1px solid var(--rule); }
+  .rule { background: var(--paper-2); padding: 1.15rem 1.25rem; }
+  .rule-top {
+    display: flex;
+    align-items: baseline;
+    gap: .7rem;
+    flex-wrap: wrap;
+    margin-bottom: .45rem;
+  }
+  .rule-top h3 { margin: 0; flex: 1 1 auto; }
+  .rule p { font-size: .95rem; line-height: 1.6; color: var(--ink-2); margin: 0; }
+  .rule p + p { margin-top: .6rem; }
+
+  /* ---------------------------------------------------------- steps */
+
+  .steps { list-style: none; margin: 1.8rem 0 0; padding: 0; counter-reset: s; }
+  .steps > li {
+    counter-increment: s;
+    display: grid;
+    grid-template-columns: 2.3rem 1fr;
+    gap: 0 1rem;
+    padding: 0 0 1.5rem;
+    position: relative;
+  }
+  .steps > li::before {
+    content: counter(s);
+    font-family: var(--display);
+    font-size: .85rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    width: 2.3rem;
+    height: 2.3rem;
+    display: grid;
+    place-items: center;
+    background: var(--ink);
+    color: var(--paper);
+    border-radius: 50%;
+    grid-column: 1;
+    grid-row: 1 / -1;
+    align-self: start;
+  }
+  /* Bütün içerik ikinci sütunda kalsın — yoksa üçüncü çocuk numara
+     sütununa düşüp daralıyor. */
+  .steps > li > * { grid-column: 2; }
+  .steps > li::after {
+    content: "";
+    position: absolute;
+    left: 1.15rem;
+    top: 2.5rem;
+    bottom: -.1rem;
+    width: 1px;
+    background: var(--rule-2);
+  }
+  .steps > li:last-child { padding-bottom: 0; }
+  .steps > li:last-child::after { display: none; }
+  .steps h3 { margin: .35rem 0 .3rem; }
+  .steps p { font-size: .95rem; line-height: 1.6; color: var(--ink-2); margin: 0 0 .5rem; }
+  .steps .gate {
+    font-family: var(--display);
+    font-size: .78rem;
+    font-weight: 700;
+    color: var(--limit);
+    background: var(--limit-soft);
+    padding: .35rem .6rem;
+    display: inline-block;
+    line-height: 1.4;
+  }
+
+  /* ---------------------------------------------------------- waterfall */
+
+  .fall { border: 1px solid var(--rule); background: var(--paper-2); margin: 1.8rem 0; }
+  .fall-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: .3rem 1rem;
+    align-items: baseline;
+    padding: .8rem 1.1rem;
+    border-bottom: 1px solid var(--rule);
+  }
+  .fall-row:last-child { border-bottom: 0; }
+  .fall-row.total { background: var(--paper-3); }
+  .fall-row .lbl { font-family: var(--display); font-weight: 700; font-size: .97rem; }
+  .fall-row .amt {
+    font-family: var(--data);
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    font-size: .97rem;
+    white-space: nowrap;
+  }
+  .fall-row.out .amt { color: var(--limit); }
+  .fall-row .why {
+    grid-column: 1 / -1;
+    font-size: .87rem;
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+  .fall-bar {
+    display: flex;
+    height: 2.2rem;
+    border: 1px solid var(--rule);
+    margin: 1.8rem 0 .7rem;
+    overflow: hidden;
+  }
+  .fall-bar span {
+    display: grid;
+    place-items: center;
+    font-family: var(--display);
+    font-size: .7rem;
+    font-weight: 800;
+    color: var(--on-bar);
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .fall-key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4rem 1.1rem;
+    font-size: .84rem;
+    color: var(--ink-2);
+    line-height: 1.5;
+  }
+  .fall-key i { display: inline-block; width: .7rem; height: .7rem; margin-right: .35rem; vertical-align: -1px; }
+
+  /* ---------------------------------------------------------- table */
+
+  .scroll { overflow-x: auto; margin: 1.6rem 0; border: 1px solid var(--rule); }
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; background: var(--paper-2); }
+  th, td { padding: .7rem .85rem; text-align: left; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  th {
+    font-size: .67rem;
+    font-weight: 700;
+    letter-spacing: .11em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    white-space: nowrap;
+    background: var(--paper-3);
+  }
+  tbody tr:last-child td { border-bottom: 0; }
+  td.n, th.n { text-align: right; font-family: var(--data); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  /* ---------------------------------------------------------- demo */
+
+  .demo {
+    border: 1px solid var(--rule-2);
+    background: var(--paper-2);
+    margin: 1.8rem 0;
+    box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 24px -12px rgba(0,0,0,.14);
+  }
+  .demo-bar {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .55rem .8rem;
+    background: var(--paper-3);
+    border-bottom: 1px solid var(--rule);
+  }
+  .demo-bar .dots { display: flex; gap: .3rem; }
+  .demo-bar .dots i { width: .58rem; height: .58rem; border-radius: 50%; background: var(--rule-2); display: block; }
+  .demo-bar .url {
+    font-family: var(--data);
+    font-size: .72rem;
+    color: var(--ink-3);
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    padding: .18rem .55rem;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tabs { display: flex; overflow-x: auto; border-bottom: 1px solid var(--rule); background: var(--paper-2); }
+  .tab {
+    appearance: none;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--ink-3);
+    font-size: .81rem;
+    font-weight: 700;
+    padding: .7rem .95rem;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .tab:hover { color: var(--ink); }
+  .tab[aria-selected="true"] { color: var(--dye); border-bottom-color: var(--dye); }
+  .screen { padding: 1.1rem; display: none; font-family: var(--display); }
+  .screen[data-on] { display: block; }
+  .screen h4 {
+    font-size: 1.05rem;
+    font-weight: 800;
+    letter-spacing: -0.015em;
+    margin: 0 0 .15rem;
+  }
+  .screen .sub { font-size: .8rem; color: var(--ink-3); margin: 0 0 1rem; line-height: 1.45; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .55rem; margin-bottom: 1rem; }
+  .tile { border: 1px solid var(--rule); padding: .6rem .7rem; background: var(--paper); }
+  .tile.hi { border-color: var(--dye); background: var(--dye-soft); }
+  .tile .k { font-size: .61rem; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; color: var(--ink-3); }
+  .tile .v {
+    font-size: 1.3rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+    margin-top: .15rem;
+    line-height: 1.1;
+  }
+  .tile .v small { font-size: .55em; font-weight: 700; }
+  .tile .f { font-size: .7rem; color: var(--ink-3); margin-top: .2rem; line-height: 1.35; }
+  .meter { height: .4rem; background: var(--rule); margin: .45rem 0 .35rem; }
+  .meter i { display: block; height: 100%; background: var(--dye); }
+  .meter.g i { background: var(--guard); }
+  .meter.l i { background: var(--limit); }
+  .checklist { list-style: none; margin: 0; padding: 0; }
+  .checklist li {
+    display: grid;
+    grid-template-columns: 1.25rem 1fr;
+    gap: .55rem;
+    padding: .55rem 0;
+    border-bottom: 1px solid var(--rule);
+    align-items: start;
+  }
+  .checklist li:last-child { border-bottom: 0; }
+  .checklist .m {
+    width: 1.25rem; height: 1.25rem;
+    display: grid; place-items: center;
+    font-size: .68rem; font-weight: 800;
+    border-radius: 50%;
+    margin-top: .1rem;
+  }
+  .checklist .m.y { background: var(--guard-soft); color: var(--guard); }
+  .checklist .m.n { background: var(--alarm-soft); color: var(--alarm); }
+  .checklist .m.i { background: var(--dye-soft); color: var(--dye); }
+  .checklist .t { font-size: .87rem; font-weight: 700; line-height: 1.35; }
+  .checklist .d { font-size: .79rem; color: var(--ink-2); line-height: 1.45; margin-top: .1rem; }
+  .iban-demo {
+    border: 1px dashed var(--rule-2);
+    background: var(--paper);
+    padding: .8rem .9rem;
+    margin-bottom: .9rem;
+  }
+  .iban-demo .k { font-size: .61rem; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; color: var(--ink-3); }
+  .iban-demo .v { font-family: var(--data); font-size: 1rem; font-weight: 600; letter-spacing: .03em; margin-top: .2rem; word-break: break-all; }
+  .ref { background: var(--limit-soft); color: var(--limit); padding: .1rem .3rem; font-weight: 700; }
+  .demo-rows { font-size: .82rem; }
+  .demo-rows .r {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: .5rem;
+    padding: .5rem 0;
+    border-bottom: 1px solid var(--rule);
+    align-items: center;
+  }
+  .demo-rows .r:last-child { border-bottom: 0; }
+  .demo-rows .r b { font-weight: 700; }
+  .demo-rows .r .meta { font-size: .73rem; color: var(--ink-3); }
+  .pill {
+    font-size: .64rem; font-weight: 800; letter-spacing: .06em;
+    text-transform: uppercase; padding: .18rem .45rem; white-space: nowrap;
+  }
+  .pill.y { background: var(--guard-soft); color: var(--guard); }
+  .pill.w { background: var(--limit-soft); color: var(--limit); }
+  .pill.b { background: var(--dye-soft); color: var(--dye); }
+
+  /* ---------------------------------------------------------- misc */
+
+  .qa { border-top: 1px solid var(--rule); }
+  .qa details { border-bottom: 1px solid var(--rule); }
+  .qa summary {
+    cursor: pointer;
+    padding: 1rem 2rem 1rem 0;
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 1rem;
+    line-height: 1.4;
+    list-style: none;
+    position: relative;
+  }
+  .qa summary::-webkit-details-marker { display: none; }
+  .qa summary::after {
+    content: "+";
+    position: absolute;
+    right: .3rem;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 1.3rem;
+    font-weight: 400;
+    color: var(--ink-3);
+    line-height: 1;
+  }
+  .qa details[open] summary::after { content: "\2013"; }
+  .qa .a { padding: 0 0 1.2rem; font-size: .96rem; line-height: 1.65; color: var(--ink-2); }
+  .qa .a p:last-child { margin-bottom: 0; }
+
+  .closer {
+    border: 2px solid var(--ink);
+    padding: clamp(1.4rem, 5vw, 2.2rem);
+    margin-top: 2rem;
+  }
+  .sign {
+    margin-top: 2.5rem;
+    padding-top: 1.4rem;
+    border-top: 1px solid var(--rule);
+    font-size: .87rem;
+    color: var(--ink-3);
+    line-height: 1.6;
+  }
+
+  ul.plain { padding-left: 1.15rem; margin: 0 0 1.1rem; }
+  ul.plain li { margin-bottom: .55rem; }
+  ul.plain li:last-child { margin-bottom: 0; }
+
+  .reveal { opacity: 0; transform: translateY(14px); transition: opacity .55s ease, transform .55s ease; }
+  .reveal.in { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .reveal { opacity: 1; transform: none; transition: none; }
+  }
+
+  @media (max-width: 34rem) {
+    body { font-size: 18px; }
+    .steps > li { grid-template-columns: 1.9rem 1fr; gap: 0 .8rem; }
+    .steps > li::before { width: 1.9rem; height: 1.9rem; font-size: .78rem; }
+    .steps > li::after { left: .95rem; top: 2.1rem; }
+  }
+</style>
+
+<div class="doc">
+
+  <!-- ============================================ MASTHEAD -->
+  <header class="masthead">
+    <div class="stamp">Kişiye özel bilgilendirme · Kuruluş aşaması</div>
+    <h1>Birlikte bir atölye kuruyoruz. Kuralları burada, açık açık.</h1>
+    <p class="lede col">
+      Bu yazı, işe ortak olmayı düşünen arkadaşlarım için hazırlandı.
+      Amacım sizi ikna etmek değil — <strong>ne olduğunu tam olarak anlamanız.</strong>
+      İyi tarafları da, sizi rahatsız edecek tarafları da aynı yazının içinde.
+      Sonuna kadar okuyun, sonra karar verin.
+    </p>
+
+    <dl class="specs">
+      <div class="spec"><dt>Yapılacak iş</dt><dd>Üretim atölyesi<br>CNC · Lazer · 3D</dd></div>
+      <div class="spec"><dt>Şirket türü</dt><dd>Anonim Şirket</dd></div>
+      <div class="spec"><dt>Başlangıç sermayesi</dt><dd><b>500.000</b> TL</dd></div>
+      <div class="spec"><dt>Ortak sayısı</dt><dd><b>10</b> kişi<br>üst sınır <b>50</b></dd></div>
+      <div class="spec"><dt>Para en az ne kadar bağlı kalır</dt><dd><b>24</b> ay</dd></div>
+      <div class="spec"><dt>Bugünkü durum</dt><dd>Şirket henüz kurulmadı</dd></div>
+    </dl>
+  </header>
+
+  <!-- ============================================ İŞ -->
+  <section>
+    <p class="eyebrow">Soru 1</p>
+    <h2>Tam olarak ne iş yapacağız?</h2>
+    <div class="col">
+      <p class="answer">Sipariş üzerine parça kesen bir atölye. Makineleri biz alıyoruz, işi başkaları getiriyor, saatini satıyoruz.</p>
+      <p>
+        Üç tür makineden söz ediyoruz. Hepsi aynı işi yapmaz, farklı müşterisi vardır:
+      </p>
+      <ul class="plain">
+        <li><strong>CNC router.</strong> Tahta, MDF, plastik levhaları bilgisayardan verilen çizime göre keser. Mobilyacı, reklamcı, tabelacı müşterisidir.</li>
+        <li><strong>Fiber lazer.</strong> Sacı, metali keser. Makine imalatçısı, dekorasyoncu müşterisidir. Genelde en çok para kazandıran makinedir.</li>
+        <li><strong>3D printer.</strong> Parçayı katman katman basar. Kalıp öncesi numune, prototip işleri yapar.</li>
+      </ul>
+      <p>
+        Gelir şuradan gelir: müşteri işi getirir, biz makinede kaç saat çalışacağını hesaplarız,
+        saatine fiyat veririz. Makine ne kadar çok saat dolu çalışırsa o kadar kazanırız.
+        Makine boş dururken de elektriği, kirası, taksiti devam eder — <strong>asıl mesele makineyi almak değil, doldurmaktır.</strong>
+      </p>
+    </div>
+
+    <div class="note alarm col">
+      <h3>Bunu baştan söylüyorum</h3>
+      <p>
+        Bu sektörde boş duran atölye çoktur. Makineyi alıp müşteri beklemek en hızlı batma yoludur.
+        Bu yüzden <strong>makineye para bağlamadan önce elimizde en az 2–3 düzenli müşteri ya da somut iş bağlantısı olacak.</strong>
+        Bu şart sağlanmadan alım yapılmaz.
+      </p>
+    </div>
+  </section>
+
+  <!-- ============================================ PAY -->
+  <section>
+    <p class="eyebrow">Soru 2</p>
+    <h2>Verdiğim para ne oluyor?</h2>
+    <div class="col">
+      <p class="answer">Paranız şirketin bir parçasına dönüşüyor. Bu parçalara "pay" diyoruz.</p>
+      <p>
+        Şöyle düşünün: şirketi 500.000 eşit dilime bölünmüş bir pastaya benzetin.
+        Her dilimin başlangıçtaki değeri 1 TL. 50.000 TL veren kişi 50.000 dilim alır,
+        yani pastanın yüzde 10'u onun olur.
+      </p>
+      <p>
+        Bu dilimler bir deftere yazılır. Ona <strong>pay defteri</strong> denir ve kanunen tutulması zorunludur.
+        Kimde kaç dilim var, ne zaman aldı, kimden aldı — hepsi orada durur.
+        Takip sisteminde bu defteri <strong>bütün ortaklar görebilir.</strong> Gizli bölümü yoktur.
+      </p>
+    </div>
+
+    <div class="pull col">
+      <span class="n">500.000 <small>PAY</small></span>
+      <div class="c">
+        Başlangıçta 500.000 TL sermaye, tanesi 1 TL'den 500.000 paya bölünür.
+        10 ortak eşit girerse herkes 50.000 pay, yani yüzde 10 sahibi olur.
+      </div>
+    </div>
+
+    <div class="col">
+      <p>
+        Payınız size iki şey verir: <strong>kâr dağıtıldığında payınız oranında pay almak</strong> ve
+        <strong>ortaklar toplantısında oy kullanmak.</strong> Ne kadar payınız varsa o kadar söz hakkınız var.
+      </p>
+    </div>
+  </section>
+
+  <!-- ============================================ DEĞER -->
+  <section>
+    <p class="eyebrow">Soru 3</p>
+    <h2>Payımın değeri nasıl belli oluyor?</h2>
+    <div class="col">
+      <p class="answer">Tek bir formülle. Kimse pazarlık etmez, kimse kafadan fiyat söylemez.</p>
+      <p>
+        Bu çok önemli bir madde. Eğer fiyat her seferinde konuşularak belirlenirse,
+        her giriş ve çıkışta kavga çıkar. Onun için tek bir hesap var ve herkes ona uyar:
+      </p>
+    </div>
+
+    <div class="note dye col">
+      <p style="margin:0; font-family: var(--data); font-size: .88rem; line-height: 1.7;">
+        (Şirketin öz varlığı + Makinelerin gerçek piyasa değeri − Makinelerin defterdeki değeri)<br>
+        ÷ Toplam pay sayısı<br>
+        <strong>= Bir payın değeri</strong>
+      </p>
+    </div>
+
+    <div class="col">
+      <p>
+        Makinelerin gerçek değerini <strong>bizim tahminimiz değil, dışarıdan bağımsız bir eksper</strong> belirler.
+        Bu hesap 6 ayda ya da yılda bir yapılır, sonucu herkese açıklanır.
+        Bir sonraki hesaba kadar <strong>giren de çıkan da bu fiyattan işlem yapar.</strong>
+      </p>
+      <p>
+        Bunun doğal sonucu şu: iş büyüdüyse sonradan gelen daha pahalıya girer, erken giren kazançlı çıkar.
+        Doğrusu da budur — riski erken alan karşılığını alsın.
+      </p>
+    </div>
+
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr><th>Ne zaman</th><th class="n">Bir payın fiyatı</th><th>50.000 TL ile kaç pay alınır</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Kuruluşta</td><td class="n">1,00 TL</td><td class="n">50.000 pay</td></tr>
+          <tr><td>İş büyüdükten sonra (örnek)</td><td class="n">1,15 TL</td><td class="n">43.478 pay</td></tr>
+          <tr><td>İşler kötü giderse (örnek)</td><td class="n">0,80 TL</td><td class="n">62.500 pay</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="col" style="font-size:.9rem; color:var(--ink-2);">
+      Bu tablo sadece formülün nasıl işlediğini göstermek içindir.
+      <strong>Fiyatın yukarı gideceği sözü verilmiyor.</strong> Aşağı da gidebilir; üçüncü satır onun için var.
+    </p>
+  </section>
+
+  <!-- ============================================ PARA GÖNDERME -->
+  <section>
+    <p class="eyebrow">Soru 4</p>
+    <h2>Parayı nasıl gönderiyorum?</h2>
+    <div class="col">
+      <p class="answer">Elden para yok. Şirketin banka hesabına havale, sonra dekontu sisteme yükleme.</p>
+      <p>
+        Kimseye nakit vermiyorsunuz, kimsenin şahsi hesabına para yatırmıyorsunuz.
+        Para <strong>şirketin kendi hesabına</strong> gider ve her adımın kaydı kalır.
+      </p>
+    </div>
+
+    <ol class="steps col">
+      <li>
+        <h3>Sisteme üye olursunuz</h3>
+        <p>Ad, telefon, e-posta. Başvurunuz yönetime düşer, onay bekler. Herkes kendi kendine üye olup içeri giremez.</p>
+      </li>
+      <li>
+        <h3>Size özel bir kod verilir</h3>
+        <p>Örneğin <strong>ORT-9P5A8R</strong> gibi. Bu kodu havalenin açıklama kısmına yazarsınız. Bankadan para geldiğinde kimin gönderdiği bu koddan anlaşılır, karışıklık olmaz.</p>
+      </li>
+      <li>
+        <h3>Şirketin IBAN'ına havale yaparsınız</h3>
+        <p>IBAN sistemde yazılıdır, kopyalayıp bankanıza yapıştırırsınız. Hesap şirketin adınadır.</p>
+      </li>
+      <li>
+        <h3>Dekontun fotoğrafını yüklersiniz</h3>
+        <p>Bankadan aldığınız dekontu telefonla çekip sisteme atarsınız. Bu dekontu <strong>sadece siz ve yönetim</strong> görebilir, diğer ortaklar göremez.</p>
+      </li>
+      <li>
+        <h3>Yönetim banka hareketiyle karşılaştırır</h3>
+        <p>Gerçekten para gelmiş mi, tutar tutuyor mu, kod doğru mu — kontrol edilir.</p>
+        <span class="gate">Onay verilmeden pay yazılmaz.</span>
+      </li>
+      <li>
+        <h3>Paylarınız deftere işlenir</h3>
+        <p>Gönderdiğiniz tutar, o günkü pay fiyatına bölünür ve çıkan sayı kadar pay adınıza yazılır. Aynı anda <strong>24 aylık sayacınız başlar.</strong></p>
+      </li>
+    </ol>
+  </section>
+
+  <!-- ============================================ ÇIKIŞ — EN ÖNEMLİ -->
+  <section>
+    <p class="eyebrow">Soru 5 · En önemli bölüm</p>
+    <h2>Paramı geri nasıl alırım?</h2>
+    <div class="col">
+      <p class="answer">Şirket size para vermez. Payınızı başka birine satarak çıkarsınız.</p>
+      <p>
+        Burayı çok dikkatli okuyun, çünkü <strong>bu tür ortaklıkların en çok battığı yer burasıdır</strong>
+        ve çoğu kişi bunu baştan anlamadığı için sonra kavga çıkar.
+      </p>
+      <p>
+        Şöyle düşünün: 500.000 TL'yi topladık ve makineye verdik. Para artık kasada değil,
+        <strong>demirin içinde.</strong> Şimdi üç ortak aynı anda gelip "ben çıkıyorum, 150.000 TL'mi ver" derse,
+        şirkette o para yok. Makineyi satmak lazım. Makine satılırsa iş durur, iş durunca herkes kaybeder.
+      </p>
+    </div>
+
+    <div class="note alarm col">
+      <h3>Bu yüzden kural şu</h3>
+      <p>
+        Şirket sizin payınızı geri satın almaz. <strong>Çıkmak isteyen kişinin payını başka biri devralır</strong> —
+        ya mevcut ortaklardan biri, ya da yeni giren biri. Şirket sadece alıcıyla satıcıyı buluşturur,
+        kasadan para çıkmaz. Böylece bir kişinin çıkışı diğerlerinin işini bozmaz.
+      </p>
+    </div>
+
+    <div class="col">
+      <p>
+        Bunun üstüne dört tane fren daha var. Bu frenler sizi kısıtlar — ama aynı zamanda
+        <strong>diğer ortaklar da aynı frenlere tabi olduğu için sizi korur.</strong>
+        Kimse bir gecede çıkıp şirketi sarsamaz.
+      </p>
+    </div>
+
+    <div class="legend">
+      <div>
+        <span class="chip guard">Seni korur</span>
+        Diğer ortakların keyfî davranmasını engelleyen, senin payını değerli tutan kurallar.
+      </div>
+      <div>
+        <span class="chip limit">Seni kısıtlar</span>
+        Kendi paranı istediğin anda çekmeni engelleyen kurallar. Rahatsız edici olan kısım bu.
+      </div>
+    </div>
+
+    <div class="rules col">
+      <div class="rule">
+        <div class="rule-top">
+          <h3>İlk 24 ay hiç kimse çıkamaz</h3>
+          <span class="chip limit">Kısıtlar</span>
+        </div>
+        <p>
+          Parayı verdiğiniz günden itibaren iki yıl boyunca çıkış yoktur. Sebebi basit:
+          makine daha kendini bile amorti etmemiş olur. Bu süre dolmadan sistem sizin çıkış talebinizi
+          <strong>açtırmaz bile</strong> — düğme çalışmaz, ekranda kaç ay kaldığı yazar.
+        </p>
+      </div>
+      <div class="rule">
+        <div class="rule-top">
+          <h3>Çıkacaksanız 3 ay önceden haber verirsiniz</h3>
+          <span class="chip limit">Kısıtlar</span>
+        </div>
+        <p>
+          "Bugün çıkıyorum" olmaz. Talebi açarsınız, üç ay işler, o süre içinde alıcı aranır.
+          Bu süre dolmadan payınız satışa bile çıkarılmaz.
+        </p>
+      </div>
+      <div class="rule">
+        <div class="rule-top">
+          <h3>Bir yılda şirketin en fazla yüzde 20'si el değiştirebilir</h3>
+          <span class="chip guard">Korur</span>
+          <span class="chip limit">Kısıtlar</span>
+        </div>
+        <p>
+          Aynı yıl içinde toplu kaçış olmasın diye tavan konur. Sizin çıkışınızı geciktirebilir —
+          ama aynı kural, siz kalırken diğerlerinin topluca kaçıp şirketi çökertmesini de engeller.
+        </p>
+      </div>
+      <div class="rule">
+        <div class="rule-top">
+          <h3>Giriş ve çıkış yılda dört kez, belirli tarihlerde</h3>
+          <span class="chip guard">Korur</span>
+        </div>
+        <p>
+          Ocak, Nisan, Temmuz ve Ekim aylarının ilk 15 günü. Bu tarihlerin dışında devir tamamlanmaz.
+          Sürekli el değiştiren bir ortaklıkta muhasebe ve karar mekanizması çalışmaz.
+        </p>
+      </div>
+      <div class="rule">
+        <div class="rule-top">
+          <h3>Yeni gelen kişiyi yönetim kurulu onaylar</h3>
+          <span class="chip guard">Korur</span>
+        </div>
+        <p>
+          Payınızı istediğiniz kişiye satamazsınız — alıcıyı yönetim kurulu reddedebilir.
+          Kulağa kısıtlayıcı gelir ama asıl işlevi şudur: <strong>bir ortak payını hiç tanımadığınız,
+          işi bozacak birine satamaz.</strong> Ortaklığa kimin gireceğine hep birlikte karar veririz.
+        </p>
+      </div>
+    </div>
+
+    <div class="col">
+      <h3 style="margin:2.2rem 0 .8rem; font-size:1.15rem;">Çıkış talebi açtığınızda sırayla ne olur</h3>
+    </div>
+    <ol class="steps col">
+      <li>
+        <h3>Talebi açarsınız</h3>
+        <p>Kaç pay devretmek istediğinizi yazarsınız. Sistem 24 ayı doldurup doldurmadığınızı kontrol eder.</p>
+      </li>
+      <li>
+        <h3>Üç ay ihbar süresi işler</h3>
+        <p>Bu süre dolmadan payınız satışa çıkarılamaz.</p>
+        <span class="gate">Süre dolmadan sonraki adım açılmaz.</span>
+      </li>
+      <li>
+        <h3>Payınız ortaklara duyurulur</h3>
+        <p>Mevcut ortaklar ya da dışarıdan bir aday "ben alırım" der. Fiyat zaten bellidir, pazarlık yoktur.</p>
+      </li>
+      <li>
+        <h3>Yönetim kurulu alıcıyı onaylar</h3>
+        <p>Onaylamazsa devir olmaz, başka alıcı aranır.</p>
+      </li>
+      <li>
+        <h3>Devir penceresinde işlem tamamlanır</h3>
+        <p>Alıcı parayı size öder, paylar deftere geçer, siz çıkmış olursunuz.</p>
+        <span class="gate">Pencere kapalıysa sistem devri tamamlatmaz.</span>
+      </li>
+    </ol>
+
+    <div class="note limit col">
+      <h3>Dürüst özet</h3>
+      <p>
+        Bu paraya <strong>en az iki yıl, gerçekçi olarak daha uzun süre</strong> dokunamayacaksınız.
+        Çıkmak istediğinizde de <em>alıcı bulunması</em> gerekir — alıcı çıkmazsa payınız elinizde kalır.
+        <strong>Acil ihtiyaç duyabileceğiniz parayı buraya koymayın.</strong> Ev parası, düğün parası,
+        borç kapatacak para değil bu.
+      </p>
+    </div>
+  </section>
+
+  <!-- ============================================ KÂR -->
+  <section>
+    <p class="eyebrow">Soru 6</p>
+    <h2>Kazanç nasıl paylaşılır?</h2>
+    <div class="col">
+      <p class="answer">Üç ayda bir, hep aynı sırayla. Kalan kısım paylara bölünür.</p>
+      <p>
+        Aylık dağıtım yapmıyoruz. Makineye dayalı bir işte her ay para dağıtmak hem kanunen zahmetli
+        hem de nakit akışını öldürür — bir ay iş yoğun olur, bir ay olmaz.
+      </p>
+      <p>
+        Kâr eline geçince kimsenin insafına kalmadan şu sırayla bölünür.
+        <strong>Anlaşılsın diye 100 TL üzerinden gösteriyorum</strong> — gerçekte tutar ne olursa oranlar aynı işler:
+      </p>
+    </div>
+
+    <div class="fall col">
+      <div class="fall-row">
+        <span class="lbl">Çalışan ortakların maaşı</span>
+        <span class="amt">önce ödenir</span>
+        <span class="why">Tezgâhın başında duran, müşteri bulan, işi takip eden ortak <strong>önce piyasa şartlarında maaşını alır.</strong> Bu kârdan değil, giderden düşer — tıpkı elektrik faturası gibi. Kâr hesabı bundan sonra başlar.</span>
+      </div>
+      <div class="fall-row total">
+        <span class="lbl">Kalan net kâr</span>
+        <span class="amt">100,00 TL</span>
+      </div>
+      <div class="fall-row out">
+        <span class="lbl">Kanuni yedek akçe</span>
+        <span class="amt">− 5,00 TL</span>
+        <span class="why">Kanunun zorunlu tuttuğu birikim. Şirketin sermayesinin beşte birine ulaşana kadar her dönem ayrılır.</span>
+      </div>
+      <div class="fall-row out">
+        <span class="lbl">Yenileme fonu</span>
+        <span class="amt">− 33,25 TL</span>
+        <span class="why">Kalanın yüzde 35'i. Makine bozulur, kafası yanar, yenisi gerekir. <strong>Bu paraya kimse dokunamaz.</strong> Bu fon olmazsa ilk büyük arızada makine durur ve herkes zarar eder.</span>
+      </div>
+      <div class="fall-row total">
+        <span class="lbl">Dağıtılabilir kâr</span>
+        <span class="amt">61,75 TL</span>
+      </div>
+      <div class="fall-row out">
+        <span class="lbl">Kurucu payı (Sabri)</span>
+        <span class="amt">− 6,18 TL</span>
+        <span class="why">Dağıtılabilir kârın onda biri. Bunun ne olduğunu ve neden var olduğunu bir alttaki bölümde tek tek açıklıyorum.</span>
+      </div>
+      <div class="fall-row total">
+        <span class="lbl">Ortaklara payları oranında dağıtılan</span>
+        <span class="amt">55,57 TL</span>
+      </div>
+    </div>
+
+    <div class="fall-bar col" aria-hidden="true">
+      <span style="width:5%;  background:var(--limit);"></span>
+      <span style="width:33.25%; background:var(--ink-2);">33% yenileme fonu</span>
+      <span style="width:6.18%;  background:var(--dye);"></span>
+      <span style="width:55.57%; background:var(--guard);">56% ortaklara</span>
+    </div>
+    <div class="fall-key col">
+      <span><i style="background:var(--limit)"></i>Kanuni yedek %5</span>
+      <span><i style="background:var(--ink-2)"></i>Yenileme fonu</span>
+      <span><i style="background:var(--dye)"></i>Kurucu payı %6</span>
+      <span><i style="background:var(--guard)"></i>Ortaklara dağıtılan</span>
+    </div>
+
+    <div class="col">
+      <p style="margin-top:1.6rem;">
+        Yani <strong>100 TL net kârın yaklaşık 56 TL'si ortaklara gider.</strong>
+        Yüzde 10 payı olan bir ortak bunun onda birini, yani 5,56 TL'sini alır.
+      </p>
+      <p>
+        Kalan 44 TL kaybolmuyor — şirketin içinde kalıyor, makineye ve yedeğe gidiyor,
+        yani <strong>payınızın değerini artırıyor.</strong>
+      </p>
+    </div>
+
+    <div class="note col">
+      <h3>Neden dağıtılan kısım yarısı kadar?</h3>
+      <p>
+        Çünkü bu iş makineyle dönüyor. Her kuruşu dağıtan bir atölye, ilk makine arızasında ya da
+        ilk büyüme fırsatında elinde para bulamaz. Yenileme fonu sıkıcı bir kalem ama
+        <strong>bu işin ayakta kalmasının sebebi o.</strong>
+      </p>
+    </div>
+  </section>
+
+  <!-- ============================================ ÇALIŞAN / YATIRAN -->
+  <section>
+    <p class="eyebrow">Soru 7</p>
+    <h2>Çalışan ortakla parayı koyup oturan ortak aynı mı?</h2>
+    <div class="col">
+      <p class="answer">Değil. Çalışan önce maaşını alır, kâr payı ondan sonra gelir.</p>
+      <p>
+        Bunu baştan yazmazsak altı ay sonra kesin kavga çıkar. Cümle hep aynıdır:
+        <em>"Ben her gün tezgâhın başındayım, sen evde oturuyorsun, aynı parayı alıyoruz."</em>
+        Çok ortaklı işlerin çoğu tam buradan dağılır.
+      </p>
+      <p>Onun için ayrım net:</p>
+    </div>
+
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr><th>Kim</th><th>Ne alır</th><th>Ne zaman alır</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Çalışan ortak</strong><br><span style="font-size:.85rem;color:var(--ink-2)">Tezgâhta duran, iş takip eden</span></td>
+            <td>Piyasa şartlarında maaş <strong>artı</strong> payı oranında kâr payı</td>
+            <td>Maaş her ay, kâr payı üç ayda bir</td>
+          </tr>
+          <tr>
+            <td><strong>Yatıran ortak</strong><br><span style="font-size:.85rem;color:var(--ink-2)">Sermaye koyan, işte çalışmayan</span></td>
+            <td>Sadece payı oranında kâr payı</td>
+            <td>Üç ayda bir</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="col">
+      <p>
+        Yani çalışan ortak "fazla alıyor" değil — <strong>emeğinin karşılığını alıyor, sermayesinin karşılığını da ayrıca alıyor.</strong>
+        Kimin çalışan ortak olduğu ve maaşının ne olduğu sistemde yazılıdır, herkes görür.
+      </p>
+    </div>
+  </section>
+
+  <!-- ============================================ KURUCU PAYI -->
+  <section>
+    <p class="eyebrow">Soru 8 · Rahatsız edici olabilecek kısım</p>
+    <h2>Sabri neden ayrıca yüzde 10 alıyor?</h2>
+    <div class="col">
+      <p class="answer">Kurma emeğinin karşılığı. Ayrı bir kalem ve kanunda tavanı var: en fazla onda bir.</p>
+      <p>
+        Bunu saklamak yerine en açık şekilde yazıyorum, çünkü sonradan öğrenilirse güven biter.
+        Benim aldığım <strong>üç ayrı şey</strong> var ve üçünün de ayrı gerekçesi var:
+      </p>
+    </div>
+
+    <div class="rules col">
+      <div class="rule">
+        <div class="rule-top"><h3>1 · Koyduğum sermayenin payı</h3><span class="chip dye">Herkesle aynı</span></div>
+        <p>Ben de para koyuyorum. O paranın karşılığı olan pay, sizinkiyle tamamen aynı statüde. Fazlası yok.</p>
+      </div>
+      <div class="rule">
+        <div class="rule-top"><h3>2 · Fiilen yöneticilik yaparsam maaş</h3><span class="chip dye">İş karşılığı</span></div>
+        <p>Şirketi ben yönetiyorsam, bu bir iştir ve karşılığı maaştır. Diğer çalışan ortaklarla aynı mantık.</p>
+      </div>
+      <div class="rule">
+        <div class="rule-top"><h3>3 · Kurucu payı — dağıtılabilir kârın yüzde 10'u</h3><span class="chip limit">Tartışılacak kalem</span></div>
+        <p>
+          İşi kuran, ortakları bir araya getiren, sistemi kuran emeğin karşılığı.
+          Buna kanunda <strong>"kurucu intifa senedi"</strong> deniyor ve yasaldır —
+          ama kanun tavanını da koymuş: dağıtılabilir kârın <strong>en fazla onda biri.</strong>
+          Ben de o tavanı istiyorum, üstüne çıkmak zaten mümkün değil.
+        </p>
+        <p>
+          Önemli bir ayrıntı: bu oran <strong>yeni ortak girdikçe sulanmaz</strong> — hep yüzde 10 kalır.
+          Yani 10 kişi de olsak 30 kişi de olsak ben aynı oranı alırım. Bunu bilerek girin.
+        </p>
+      </div>
+    </div>
+
+    <div class="note col">
+      <h3>Bunu neden bu kadar açık yazıyorum</h3>
+      <p>
+        Çünkü "kurucu bir de ayrıca pay alıyor" cümlesini iki yıl sonra tesadüfen duyan bir ortak
+        haklı olarak "bana söylenmedi" der ve ortaklık orada biter.
+        Şimdi konuşalım, itirazınız varsa <strong>şirket kurulmadan önce</strong> söyleyin —
+        sonradan değiştirmek çok zor, çünkü bu madde kuruluş sözleşmesine yazılıyor.
+      </p>
+    </div>
+  </section>
+
+  <!-- ============================================ KORUMA -->
+  <section>
+    <p class="eyebrow">Soru 9</p>
+    <h2>Beni ne koruyor?</h2>
+    <div class="col">
+      <p class="answer">Sözlü söz değil, yazılı yapı. Beş tane somut koruma var.</p>
+    </div>
+
+    <div class="rules col">
+      <div class="rule">
+        <div class="rule-top"><h3>Anonim şirket kuruluyor, elden iş yapılmıyor</h3><span class="chip guard">Korur</span></div>
+        <p>
+          Ortaklık ticaret sicilinde kayıtlı bir tüzel kişilik. Sermaye şirketin hesabında,
+          makineler şirketin malı. Kimsenin şahsi hesabında para durmuyor.
+        </p>
+      </div>
+      <div class="rule">
+        <div class="rule-top"><h3>Payınız pay defterine yazılıyor</h3><span class="chip guard">Korur</span></div>
+        <p>
+          Bu kanunen tutulması zorunlu bir defter. "Sen bana 50 bin vermiştin galiba" tartışması olmaz.
+          Ayrıca nama yazılı pay senedi bastığımız için devir noter ve tescil gerektirmez —
+          ciro, teslim ve deftere kayıt yeter. Hem hızlı hem masrafsız.
+        </p>
+      </div>
+      <div class="rule">
+        <div class="rule-top"><h3>Her para hareketi belgeli</h3><span class="chip guard">Korur</span></div>
+        <p>
+          Giriş dekontla, dağıtım kararla, devir kayıtla. Sistemde her işlemin tarihi, tutarı
+          ve kimin onayladığı duruyor. Geriye dönük silinemiyor.
+        </p>
+      </div>
+      <div class="rule">
+        <div class="rule-top"><h3>Yönetim kurulunun harcama yetkisi sınırlı</h3><span class="chip guard">Korur</span></div>
+        <p>
+          3 kişilik yönetim kurulu var. Belirli bir tutarın (örneğin 100.000 TL) altındaki kararları
+          kendileri alabilir; üstü için ortaklara gitmek zorundalar. Böylece hem iş yürür
+          hem kimse tek başına büyük karar veremez.
+        </p>
+      </div>
+      <div class="rule">
+        <div class="rule-top"><h3>Ortak sayısına üst sınır var</h3><span class="chip guard">Korur</span></div>
+        <p>
+          En fazla 50 ortak. Bu hem yönetilebilir kalması için, hem de aşağıda anlattığım
+          yasal sınıra takılmamak için.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================ RİSKLER -->
+  <section>
+    <p class="eyebrow">Soru 10 · Kötü haberler</p>
+    <h2>Neler ters gidebilir?</h2>
+    <div class="col">
+      <p class="answer">Bunları bilmeden girmeyin. Hiçbiri uzak ihtimal değil.</p>
+    </div>
+
+    <div class="rules col">
+      <div class="rule">
+        <div class="rule-top"><h3>Paranızın tamamını kaybedebilirsiniz</h3><span class="chip alarm">Risk</span></div>
+        <p>
+          Bu bir mevduat hesabı değil, garantisi yok, sigortası yok.
+          İş tutmazsa makineler ikinci el fiyatına satılır ve eline geçen para koyduğunuzdan az olur.
+          <strong>Kaybetmeyi göze alamayacağınız parayı koymayın.</strong>
+        </p>
+      </div>
+      <div class="rule">
+        <div class="rule-top"><h3>500.000 TL bu makine listesi için az</h3><span class="chip alarm">Risk</span></div>
+        <p>
+          Dürüst olmak gerekirse iyi bir CNC router, fiber lazer ve endüstriyel 3D printer'ı
+          üstüne yer kirası, elektrik trafosu ve yazılım lisansını da ekleyince
+          500.000 TL <strong>ancak birini düzgün alır.</strong>
+          Onun için sıralı gideceğiz: önce bir makine, nakit akışı otursun,
+          <strong>doluluk yüzde 60'ı geçmeden ikincisi alınmayacak.</strong>
+        </p>
+      </div>
+      <div class="rule">
+        <div class="rule-top"><h3>Asıl darboğaz makine değil, iş bulmak</h3><span class="chip alarm">Risk</span></div>
+        <p>
+          Makineyi para verip alırsınız. Müşteriyi parayla alamazsınız.
+          Boş kapasiteyle dolu atölye çoktur ve çoğu makinesi olduğu için değil, işi olmadığı için batar.
+        </p>
+      </div>
+      <div class="rule">
+        <div class="rule-top"><h3>10 ortak tek bir atölye için kalabalık</h3><span class="chip alarm">Risk</span></div>
+        <p>
+          Her karar için 10 kişiye sormaya kalkarsak hiçbir şey olmaz.
+          Bu yüzden karar yetkisi yönetim kuruluna devrediliyor —
+          yani <strong>her konuda size sorulmayacak.</strong> Bunu kabul ederek giriyorsunuz.
+        </p>
+      </div>
+      <div class="rule">
+        <div class="rule-top"><h3>Paranız uzun süre bağlı kalacak</h3><span class="chip alarm">Risk</span></div>
+        <p>
+          En az 24 ay dokunamazsınız. Sonrasında da çıkış otomatik değil —
+          alıcı bulunmasına, yönetim onayına ve pencere tarihine bağlı.
+          Gerçekçi olarak <strong>3–5 yıllık bir taahhüt</strong> düşünün.
+        </p>
+      </div>
+      <div class="rule">
+        <div class="rule-top"><h3>Kâr garantisi yok, tarih garantisi yok</h3><span class="chip alarm">Risk</span></div>
+        <p>
+          Hiçbir yerde "şu kadar kazandıracak" yazmıyor, çünkü kimse bilemez.
+          İlk dönemlerde <strong>hiç dağıtım olmayabilir</strong> — kâr çıkmazsa dağıtılacak bir şey de olmaz.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================ YASAL SINIR -->
+  <section>
+    <p class="eyebrow">Soru 11</p>
+    <h2>Bu yasal mı? Herkes girebilir mi?</h2>
+    <div class="col">
+      <p class="answer">Yasal — ama ancak kapalı bir çevrede kaldığı sürece. Herkese açık değil.</p>
+      <p>
+        Türkiye'de halktan para toplayıp yatırım vaat etmek <strong>Sermaye Piyasası Kurulu'nun iznine tabidir.</strong>
+        İzinsiz yapılırsa suçtur ve cezası ağırdır. Biz o sınıra girmiyoruz, ama girmemek için
+        birkaç kurala uymak zorundayız — ve bu kurallar sizi de bağlar:
+      </p>
+      <ul class="plain">
+        <li><strong>İlan, reklam, sosyal medya duyurusu yok.</strong> WhatsApp gruplarına atmak dahil.</li>
+        <li><strong>Getiri vaadi yok.</strong> Ne ben ne siz "şu kadar kazandırır" diyemeyiz.</li>
+        <li><strong>Ortaklık kapalı çevre içinde kalır.</strong> Tanıdık, birbirini bilen insanlar.</li>
+        <li><strong>Ortak sayısı 50'yi geçmez.</strong> Esas sözleşmeye yazılacak.</li>
+      </ul>
+    </div>
+
+    <div class="note limit col">
+      <h3>Bu yazıyı paylaşmayın</h3>
+      <p>
+        Bu bilgilendirme <strong>kişisel olarak davet ettiğim kişilere özeldir.</strong>
+        Genel bir yatırım daveti değildir. Lütfen tanımadığım kişilere iletmeyin,
+        sosyal medyada paylaşmayın. İlgilendiğini düşündüğünüz biri varsa
+        <strong>önce bana söyleyin</strong> — hem yasal sınır hem de ortaklığın kalitesi için.
+      </p>
+    </div>
+  </section>
+
+  <!-- ============================================ SİSTEM / DEMO -->
+  <section>
+    <p class="eyebrow">Soru 12</p>
+    <h2>Her şeyi nereden takip edeceğim?</h2>
+    <div class="col">
+      <p class="answer">Bir internet sitesi kurdum. Ortak olan herkes kendi ekranından her şeyi görüyor.</p>
+      <p>
+        Sözlü takip olmuyor. "Ne kadar payım vardı", "makineler çalışıyor mu", "kâr dağıtıldı mı"
+        sorularının cevabı tek bir yerde ve <strong>herkes aynı ekranı görüyor.</strong>
+      </p>
+      <p>
+        En önemlisi: yukarıda anlattığım kuralların hepsi bu sistemin içine yazılı.
+        Kurallar bir kâğıtta durup unutulan cümleler değil — <strong>sistem onları kendisi uyguluyor.</strong>
+        24 ayı dolmamış birinin çıkış talebi açılmıyor. Pencere kapalıyken devir tamamlanmıyor.
+        Kimsenin iyi niyetine kalmıyor.
+      </p>
+      <p style="font-size:.95rem; color:var(--ink-2);">
+        Aşağıdaki ekranlar gerçek sistemden. Sekmelere tıklayarak gezinebilirsiniz.
+      </p>
+    </div>
+
+    <div class="demo">
+      <div class="demo-bar">
+        <span class="dots"><i></i><i></i><i></i></span>
+        <span class="url">ortaklik-takip · örnek ekranlar</span>
+      </div>
+      <div class="tabs" role="tablist" aria-label="Sistem ekranları">
+        <button class="tab" role="tab" aria-selected="true" aria-controls="s1" id="t1">Ortak paneli</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="s2" id="t2">Para gönderme</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="s3" id="t3">Çıkış kuralları</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="s4" id="t4">Makineler</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="s5" id="t5">Pay defteri</button>
+      </div>
+
+      <div class="screen" id="s1" role="tabpanel" aria-labelledby="t1" data-on>
+        <h4>Merhaba, Elif</h4>
+        <p class="sub">Havale referans kodunuz: <span class="ref">ORT-9P5A8R</span></p>
+        <div class="tiles">
+          <div class="tile hi"><div class="k">Payım</div><div class="v">50.000</div><div class="f">toplamın %10,00'u</div></div>
+          <div class="tile"><div class="k">Payımın değeri</div><div class="v">57.600<small> TL</small></div><div class="f">birim pay 1,15 TL</div></div>
+          <div class="tile"><div class="k">Yatırdığım</div><div class="v">50.000<small> TL</small></div><div class="f">onaylı dekont toplamı</div></div>
+          <div class="tile"><div class="k">Aldığım kâr payı</div><div class="v">19.840<small> TL</small></div><div class="f">tüm dönemler</div></div>
+        </div>
+        <div class="tile">
+          <div class="k">Bağlılık süresi</div>
+          <div class="meter g"><i style="width:100%"></i></div>
+          <div class="f"><strong>28 / 24 ay — tamamlandı.</strong> 02.03.2026 itibarıyla serbest. Çıkış için 3 ay ihbar ve pencere kuralı geçerli.</div>
+        </div>
+      </div>
+
+      <div class="screen" id="s2" role="tabpanel" aria-labelledby="t2">
+        <h4>Para gönder</h4>
+        <p class="sub">Havaleyi yapın, dekontu yükleyin. Onaydan sonra paylarınız deftere işlenir.</p>
+        <div class="iban-demo">
+          <div class="k">Şirket IBAN</div>
+          <div class="v">TR12 0006 4000 0011 2345 6789 01</div>
+        </div>
+        <ul class="checklist">
+          <li><span class="m i">!</span><div><div class="t">Açıklamaya şu kodu yazın: <span class="ref">ORT-9P5A8R</span></div><div class="d">Kod olmadan ödeme eşleştirilemez, onay gecikir.</div></div></li>
+          <li><span class="m i">i</span><div><div class="t">Giriş fiyatı sabit: 1,15 TL / pay</div><div class="d">Bir sonraki değerlemeye kadar bütün girişler bu fiyattan. Pazarlık yok.</div></div></li>
+          <li><span class="m y">✓</span><div><div class="t">Ortak sayısı tavanı</div><div class="d">10 / 50 ortak. 40 kişilik yer var.</div></div></li>
+          <li><span class="m i">i</span><div><div class="t">Giriş penceresi</div><div class="d">Şu an kapalı. Dekontu şimdi yükleyebilirsiniz; pay tahsisi ilk pencerede yapılır.</div></div></li>
+        </ul>
+        <div class="demo-rows" style="margin-top:1rem">
+          <div class="r"><span><b>75.000,00 TL</b><br><span class="meta">Dekont #11 · bugün</span></span><span class="pill w">Onay bekliyor</span></div>
+          <div class="r"><span><b>50.000,00 TL</b><br><span class="meta">Dekont #4 · 50.000 pay tahsis edildi</span></span><span class="pill y">Onaylandı</span></div>
+        </div>
+      </div>
+
+      <div class="screen" id="s3" role="tabpanel" aria-labelledby="t3">
+        <h4>Çıkış / pay devri</h4>
+        <p class="sub">Şirket size para vermez — payınız başka birine devredilir. Sistem her kuralı tek tek kontrol eder.</p>
+        <ul class="checklist">
+          <li><span class="m y">✓</span><div><div class="t">Bağlılık süresi (24 ay)</div><div class="d">28 ay doldu, 02.03.2026 itibarıyla serbest.</div></div></li>
+          <li><span class="m y">✓</span><div><div class="t">Pay bakiyesi yeterli</div><div class="d">50.000 / 50.000 pay devre konu.</div></div></li>
+          <li><span class="m i">i</span><div><div class="t">İhbar süresi (3 ay)</div><div class="d">Talep bugün açılırsa ihbar süresi 31.10.2026'da dolar.</div></div></li>
+          <li><span class="m y">✓</span><div><div class="t">Devir penceresi</div><div class="d">İhbar sonrası ilk pencere: Ocak 2027 (01.01 – 15.01). Devir bu tarihlerde tamamlanır.</div></div></li>
+          <li><span class="m y">✓</span><div><div class="t">Yıllık el değiştirme tavanı (%20)</div><div class="d">Yıl tavanı 100.000 pay. Kalan 80.000 pay.</div></div></li>
+          <li><span class="m i">i</span><div><div class="t">Alıcı gerekliliği</div><div class="d">Şirket kendi payını satın almaz. Payınızı mevcut bir ortak ya da yönetimin onayladığı yeni biri devralır.</div></div></li>
+        </ul>
+        <div class="note limit" style="margin:1rem 0 0; font-size:.83rem;">
+          Aynı ekran, 24 ayı dolmamış bir ortakta şöyle görünür:
+          <strong style="color:var(--alarm)">✕ 6 ay doldu. 31.01.2028 tarihinden önce çıkış yapılamaz (18 ay kaldı).</strong>
+          Talep düğmesi çalışmaz.
+        </div>
+      </div>
+
+      <div class="screen" id="s4" role="tabpanel" aria-labelledby="t4">
+        <h4>Makineler</h4>
+        <p class="sub">Kaç makine var, kaçı iş yapıyor, doluluk ne durumda</p>
+        <div class="tiles">
+          <div class="tile"><div class="k">Toplam makine</div><div class="v">4</div><div class="f">1'i planlama aşamasında</div></div>
+          <div class="tile hi"><div class="k">Şu an iş yapan</div><div class="v">2</div><div class="f">3 devam eden iş emri</div></div>
+          <div class="tile"><div class="k">Doluluk</div><div class="v">60<small>%</small></div><div class="f">228 / 380 saat</div></div>
+        </div>
+        <div class="demo-rows">
+          <div class="r"><span><b>CNC Router 1</b><br><span class="meta">Bora 1325 ATC · 2 devam eden iş</span></span><span class="pill y">Aktif</span></div>
+          <div class="r"><span><b>Fiber Lazer 1</b><br><span class="meta">FL-1530 1.5kW · 1 devam eden iş</span></span><span class="pill y">Aktif</span></div>
+          <div class="r"><span><b>3D Printer 1</b><br><span class="meta">Ekstruder değişimi bekleniyor</span></span><span class="pill w">Bakımda</span></div>
+          <div class="r"><span><b>CNC Router 2</b><br><span class="meta">Doluluk eşiği geçilirse gündeme alınacak</span></span><span class="pill b">Planlanan</span></div>
+        </div>
+        <div class="note guard" style="margin:1rem 0 0; font-size:.83rem;">
+          Doluluk yüzde 60 eşiğini geçti — yeni makine yatırımı yönetim kurulu gündemine alınabilir.
+          Eşik geçilmeden alım yapılmaz.
+        </div>
+      </div>
+
+      <div class="screen" id="s5" role="tabpanel" aria-labelledby="t5">
+        <h4>Pay defteri</h4>
+        <p class="sub">Kimde kaç pay var — bütün ortaklara açık, gizli bölümü yok</p>
+        <div class="demo-rows">
+          <div class="r"><span><b>Sabri Sementoğlu</b><br><span class="meta">Kurucu · Çalışan ortak</span></span><span class="tl">50.000 · %10,00</span></div>
+          <div class="r"><span><b>Ayşe Korkmaz</b><br><span class="meta">Çalışan ortak</span></span><span class="tl">50.000 · %10,00</span></div>
+          <div class="r"><span><b>Elif Şahin</b><br><span class="meta">Yatıran ortak</span></span><span class="tl">50.000 · %10,00</span></div>
+          <div class="r"><span><b>Can Öztürk</b><br><span class="meta">20.000 payı devir sürecinde</span></span><span class="tl">30.000 · %6,00</span></div>
+          <div class="r"><span><span class="meta">… ve diğer ortaklar</span></span><span class="tl">—</span></div>
+        </div>
+        <div class="tile" style="margin-top:.9rem">
+          <div class="k">Yıllık el değiştirme tavanı</div>
+          <div class="meter l"><i style="width:20%"></i></div>
+          <div class="f">20.000 / 100.000 pay kullanıldı. Bir yılda şirketin en fazla %20'si el değiştirebilir.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="note dye col">
+      <h3>Sistemi kendiniz de çalıştırabilirsiniz</h3>
+      <p>
+        Sistem tamamen <strong>ücretsiz ve açık kaynak</strong> araçlarla yazıldı — kimseye abonelik ödemiyoruz,
+        kodun tamamı bizde duruyor. Merak eden, kendi bilgisayarına kurup baştan sona deneyebilir.
+        İsteyene kurulumda yardımcı olurum.
+      </p>
+    </div>
+  </section>
+
+  <!-- ============================================ SSS -->
+  <section>
+    <p class="eyebrow">Sık sorulanlar</p>
+    <h2>Aklınıza takılabilecekler</h2>
+
+    <div class="qa col">
+      <details>
+        <summary>En az ne kadar parayla girilir?</summary>
+        <div class="a"><p>Asgari tutar belirlendi ve sistemde yazılı. Bunun altındaki gönderimler pay tahsisine dönüşmez. Kesin rakamı konuşurken söyleyeceğim.</p></div>
+      </details>
+      <details>
+        <summary>Param ne zaman geri gelmeye başlar?</summary>
+        <div class="a"><p>Anaparanız geri gelmez — o şirkette kalır, payınız olarak durur. Size gelen şey <strong>kâr payıdır</strong> ve üç ayda bir dağıtılır. Ama kâr çıkmazsa dağıtım da olmaz. İlk dönemlerde dağıtım olmamasını normal karşılayın; makine daha kendini çıkarıyor olacak.</p></div>
+      </details>
+      <details>
+        <summary>Vefat edersem payım ne olur?</summary>
+        <div class="a"><p>Pay mirasçılarınıza geçer. Yönetim kurulunun alıcı onaylama yetkisi miras yoluyla geçişte de gündeme gelebilir — bu maddeyi avukatla netleştireceğiz ve sonucu herkese yazılı bildireceğim.</p></div>
+      </details>
+      <details>
+        <summary>Şirket zarar ederse üstüne para koymam gerekir mi?</summary>
+        <div class="a"><p>Hayır. Anonim şirkette sorumluluğunuz <strong>koyduğunuz sermaye kadardır.</strong> Şirket batarsa koyduğunuz parayı kaybedersiniz ama borcundan şahsen sorumlu olmazsınız. Bu, anonim şirket kurmanın en önemli sebeplerinden biri.</p></div>
+      </details>
+      <details>
+        <summary>Her karara katılacak mıyım?</summary>
+        <div class="a"><p>Hayır, ve bu bilerek böyle. Günlük kararları 3 kişilik yönetim kurulu alır; belirli bir tutarın üstündeki kararlar ortaklara gelir. Ortaklar toplantısında payınız oranında oy kullanırsınız.</p></div>
+      </details>
+      <details>
+        <summary>Sisteme yüklediğim dekontu başkası görebilir mi?</summary>
+        <div class="a"><p>Hayır. Dekontu sadece <strong>siz ve yönetim</strong> görebilir. Diğer ortaklar sizin ne kadar pay sahibi olduğunuzu görür (pay defteri açıktır) ama banka belgenizi göremez.</p></div>
+      </details>
+      <details>
+        <summary>Vergi tarafı ne olacak?</summary>
+        <div class="a"><p>Kâr payı dağıtımında stopaj kesintisi var ve şirket bunu kaynağında keser. Kesin oranları ve sizin beyan yükümlülüğünüzü mali müşavirle netleştirip yazılı olarak paylaşacağım. Bu konuda kafadan rakam söylemeyeceğim.</p></div>
+      </details>
+      <details>
+        <summary>Fikrimi değiştirirsem, para göndermeden vazgeçebilir miyim?</summary>
+        <div class="a"><p>Tabii ki. Üye olmak taahhüt değildir. Bağlayıcı olan tek şey <strong>ortaklar sözleşmesini imzalamak ve parayı göndermektir.</strong> O aşamaya kadar istediğiniz zaman "ben yokum" diyebilirsiniz, hiçbir sorun olmaz.</p></div>
+      </details>
+    </div>
+  </section>
+
+  <!-- ============================================ SONRAKİ ADIMLAR -->
+  <section>
+    <p class="eyebrow">Son</p>
+    <h2>Bundan sonra ne olacak?</h2>
+    <div class="col">
+      <p class="answer">Önce herkes okur ve itirazını söyler. Sonra avukatla yazıya döker, sonra imzalarız.</p>
+    </div>
+
+    <ol class="steps col">
+      <li>
+        <h3>Bu yazıyı okursunuz, sorularınızı sorarsınız</h3>
+        <p>İtirazınız varsa <strong>şimdi söyleyin.</strong> Özellikle kurucu payı, 24 aylık süre ve karar yetkisi maddelerine. Bunlar kuruluş sözleşmesine giriyor ve sonradan değiştirmek çok zor.</p>
+      </li>
+      <li>
+        <h3>Ortaklar sözleşmesi yazılır</h3>
+        <p>Buradaki her madde resmî bir metne dönüşür. Şirket kurulmadan önce <strong>herkes okur ve imzalar.</strong></p>
+      </li>
+      <li>
+        <h3>Şirketler hukuku bilen bir avukatla oturulur</h3>
+        <p>Esas sözleşme, kurucu payı ve alıcı onay maddesi doğru kurgulanmalı. Bunlar sonradan düzeltilemiyor.</p>
+      </li>
+      <li>
+        <h3>Mali müşavirle vergi ve değerleme tarafı netleşir</h3>
+        <p>Stopaj, amortisman, KDV ve pay değeri formülünün muhasebeyle uyumu.</p>
+      </li>
+      <li>
+        <h3>Şirket kurulur, hesap açılır, para toplanır</h3>
+        <p>Ancak bu aşamada para gönderilir. <strong>Öncesinde kimse kimseye para göndermez.</strong></p>
+      </li>
+      <li>
+        <h3>Önce müşteri, sonra makine</h3>
+        <p>En az 2–3 somut iş bağlantısı olmadan makine alınmaz. İlk makine alınır, doluluk oturur, ikincisi ondan sonra konuşulur.</p>
+      </li>
+    </ol>
+
+    <div class="closer col">
+      <h3 style="font-size:1.25rem; margin-bottom:.7rem;">Karar sizin</h3>
+      <p style="font-size:.98rem; margin-bottom:.9rem;">
+        Bu işe girmemeniz için de yeterince sebep yazdım bu sayfada — bilerek yazdım.
+        <strong>İkna olmuş değil, anlamış insanlarla çalışmak istiyorum.</strong>
+        Anlamadığınız tek bir cümle kalmasın; ne sorarsanız açıklarım.
+      </p>
+      <p style="font-size:.98rem; margin:0;">
+        Girmemeyi seçerseniz aramızda hiçbir şey değişmez.
+        Girmeyi seçerseniz de en az iki yıl boyunca bu paraya ihtiyacınız olmayacağından emin olun.
+      </p>
+    </div>
+
+    <div class="sign col">
+      <p style="margin:0 0 .5rem;"><strong style="color:var(--ink)">Sabri</strong> · Kuruluş organizasyonu</p>
+      <p style="margin:0;">
+        Bu belge bir bilgilendirmedir; hukuki ya da mali tavsiye değildir.
+        Şirket henüz kurulmamıştır ve buradaki maddeler avukat ile mali müşavir görüşü sonrasında
+        son hâlini alacaktır. Değişiklik olursa güncel hâlini tekrar göndereceğim.
+        Herhangi bir getiri taahhüdü içermez.
+      </p>
+    </div>
+  </section>
+
+</div>
+
+<script>
+  // Sekmeler
+  (function () {
+    var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'));
+    function select(tab) {
+      tabs.forEach(function (t) {
+        var on = t === tab;
+        t.setAttribute('aria-selected', on ? 'true' : 'false');
+        var panel = document.getElementById(t.getAttribute('aria-controls'));
+        if (panel) { on ? panel.setAttribute('data-on', '') : panel.removeAttribute('data-on'); }
+      });
+    }
+    tabs.forEach(function (t, i) {
+      t.addEventListener('click', function () { select(t); });
+      t.addEventListener('keydown', function (e) {
+        var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+        if (!d) return;
+        e.preventDefault();
+        var next = tabs[(i + d + tabs.length) % tabs.length];
+        next.focus();
+        select(next);
+      });
+    });
+  })();
+
+  // Bölüm girişlerinde yumuşak beliriş
+  (function () {
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var targets = document.querySelectorAll('section > *');
+    if (reduce || !('IntersectionObserver' in window)) {
+      targets.forEach(function (el) { el.classList.add('in'); });
+      return;
+    }
+    targets.forEach(function (el) { el.classList.add('reveal'); });
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
+      });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.05 });
+    targets.forEach(function (el) { io.observe(el); });
+  })();
+</script>

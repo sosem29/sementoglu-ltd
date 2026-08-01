@@ -65,10 +65,14 @@
         <input type="text" name="salaries" value="<%= q.salaries %>">
         <div class="help">
           <% if (labor.model === 'prim') { %>
-            <strong>Prim usulü:</strong> havuz = brüt kârın %<%= labor.poolPct %>'i =
-            <strong><%= money(labor.pool) %> TL</strong>, <%= labor.workerCount %> çalışana bölünür
-            (kişi başı <%= money(labor.share) %> TL). Taban altında kalırsa tabana tamamlanır.
-            Dönem toplamı: <strong><%= money(labor.paid) %> TL</strong>.
+            <strong><%= labor.additive ? 'Garanti + prim' : 'Mahsuplu prim' %>:</strong>
+            havuz = brüt kârın %<%= labor.poolPct %>'i = <strong><%= money(labor.pool) %> TL</strong>,
+            <%= labor.workerCount %> çalışana bölünür (kişi başı <%= money(labor.share) %> TL).
+            <%= labor.additive
+                ? 'Taban her hâlükârda ödenir, prim üstüne eklenir.'
+                : 'Taban altında kalırsa tabana tamamlanır.' %>
+            Dönem toplamı: <strong><%= money(labor.paid) %> TL</strong>
+            (taban <%= money(labor.floorTotal) %> + prim <%= money(labor.primPaid) %>).
           <% } else { %>
             <%= workers.length %> çalışan ortak · önerilen <strong><%= money(labor.paid) %> TL</strong>.
           <% } %>
@@ -78,8 +82,8 @@
 
     <% if (labor.model === 'prim' && labor.lines.length) { %>
     <div class="table-scroll" style="margin-top:1rem"><table>
-      <thead><tr><th>Çalışan ortak</th><th class="num">Taban</th><th class="num">Tavan</th>
-        <th class="num">Ham prim</th><th class="num">Ödenen</th><th>Durum</th></tr></thead>
+      <thead><tr><th>Çalışan ortak</th><th class="num">Taban</th><th class="num">Prim tavanı</th>
+        <th class="num">Ham prim</th><th class="num">Ödenen prim</th><th class="num">Toplam</th><th>Durum</th></tr></thead>
       <tbody>
         <% labor.lines.forEach(function (l) { %>
         <tr>
@@ -87,11 +91,13 @@
           <td class="num"><%= money(l.floor) %></td>
           <td class="num"><%= money(l.cap) %><br><span class="hint"><%= l.capMult %>×</span></td>
           <td class="num"><%= money(l.primRaw) %></td>
+          <td class="num"><%= money(l.primPaid) %></td>
           <td class="num"><strong><%= money(l.total) %></strong></td>
           <td>
             <% if (l.capped) { %><span class="badge warn">tavana takıldı</span>
             <% } else if (l.topUp > 0) { %><span class="badge info">tabana tamamlandı</span>
-            <% } else { %><span class="badge ok">prim ödendi</span><% } %>
+            <% } else if (l.primPaid > 0) { %><span class="badge ok">taban + prim</span>
+            <% } else { %><span class="badge">yalnız taban</span><% } %>
           </td>
         </tr>
         <% }) %>

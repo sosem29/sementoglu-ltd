@@ -115,15 +115,22 @@
     <div class="card">
       <div class="card-head"><h2>Ücretlendirme — prim usulü</h2></div>
       <p class="hint" style="margin-top:-.4rem">
-        Ödenen = <strong>max( taban , min( prim payı , kişiye özel tavan ) )</strong>.
-        Taban kanunen zorunludur (İş Kanunu m.39) — prim tabanın altında kalırsa şirket tamamlar.
+        <strong>Garanti + prim:</strong> Ödenen = taban <strong>+</strong> min( prim payı , tavan ).<br>
+        <strong>Mahsuplu:</strong> Ödenen = max( taban , min( prim payı , tavan ) ).<br>
+        Taban kanunen zorunludur (İş Kanunu m.39) ve her iki yapıda da ödenir.
       </p>
       <div class="row">
         <div class="field"><label>Model</label>
           <select name="compensation_model">
-            <option value="prim" <%= s.compensation_model === 'prim' ? 'selected' : '' %>>Mahsuplu prim</option>
+            <option value="prim" <%= s.compensation_model === 'prim' ? 'selected' : '' %>>Prim usulü</option>
             <option value="salary" <%= s.compensation_model === 'salary' ? 'selected' : '' %>>Sabit maaş + ertelenmiş alacak</option>
           </select></div>
+        <div class="field"><label>Prim yapısı</label>
+          <select name="prim_mode">
+            <option value="additive" <%= s.prim_mode === 'additive' ? 'selected' : '' %>>Garanti + prim (üstüne eklenir)</option>
+            <option value="offset" <%= s.prim_mode === 'offset' ? 'selected' : '' %>>Mahsuplu (hangisi yüksekse)</option>
+          </select>
+          <div class="help">Garanti + primde prim her dönem ödenir; mahsupluda küçük ölçekte hiç ödenmeyebilir.</div></div>
         <div class="field"><label>Prim havuzu (brüt kârın %'si)</label>
           <input type="number" name="prim_pool_pct" value="<%= s.prim_pool_pct %>">
           <div class="help">Çalışan sayısına eşit bölünür</div></div>

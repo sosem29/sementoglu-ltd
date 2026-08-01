@@ -67,8 +67,11 @@ const DEFAULT_SETTINGS = {
   // Taban kanunen zorunludur (İş Kanunu m.39); prim tabanın altında kalırsa
   // şirket tabana tamamlar, üstüne çıkarsa prim ödenir.
   compensation_model: 'prim',      // prim | salary
+  // additive  = garanti + prim  → taban her hâlükârda ödenir, prim ÜSTÜNE eklenir
+  // offset    = mahsuplu        → taban ya da prim, hangisi yüksekse
+  prim_mode: 'additive',
   prim_pool_pct: '10',             // prim havuzu: brüt kârın yüzdesi
-  prim_cap_multiplier: '3',        // kişi başı tavan = taban × bu katsayı (varsayılan)
+  prim_cap_multiplier: '3',        // prim tavanı = taban × bu katsayı (varsayılan)
   prim_base: 'gross_profit',       // ciro değil brüt kâr — düşük marjlı işte prim şişmesin
 
   // Kâr payı stopajı. Oran mevzuatla değişir — mali müşavirden teyit edip

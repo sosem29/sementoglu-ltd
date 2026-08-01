@@ -654,7 +654,7 @@
       <div class="spec"><dt>Ortak sayısı üst sınırı</dt><dd><b>100</b> kişi</dd></div>
       <div class="spec"><dt>Kapalı çevre hedefi</dt><dd><b>5.000.000</b> TL</dd></div>
       <div class="spec"><dt>Para en az ne kadar bağlı kalır</dt><dd><b>24</b> ay</dd></div>
-      <div class="spec"><dt>Çalışan ortak ücreti</dt><dd>Taban ya da prim<br>hangisi yüksekse</dd></div>
+      <div class="spec"><dt>Çalışan ortak ücreti</dt><dd>Taban <b>+</b> prim<br>kâra bağlı</dd></div>
     </dl>
   </header>
 
@@ -733,8 +733,7 @@
         <span class="amt"><span class="chip limit">En sıkı dönem</span></span>
         <span class="why">
           • Dağıtılabilir kârın <strong>yarısı acil durum fonunda</strong> tutulur, yarısı dağıtılır<br>
-          • Çalışan ortaklar <strong>asgari ücretle ve sigortalı</strong> çalışır; kâr büyürse
-            prim devreye girer<br>
+          • Çalışan ortaklar <strong>taban ücret + prim</strong> alır; prim dönem kârına bağlı<br>
           • <strong>Ben (kurucu) hiçbir şey almam</strong> — kurucu payı bu dönemde hiç doğmaz<br>
           • Bu dönemde çıkan ortağa <strong>%15 iskonto</strong> uygulanır
         </span>
@@ -1210,7 +1209,7 @@
         <tbody>
           <tr>
             <td><strong>Çalışan ortak</strong><br><span style="font-size:.85rem;color:var(--ink-2)">Tezgâhta duran, iş takip eden</span></td>
-            <td>Taban ücret ya da prim (hangisi yüksekse) <strong>artı</strong> payı oranında kâr payı</td>
+            <td>Taban ücret <strong>+</strong> prim, ayrıca payı oranında kâr payı</td>
             <td>Ücret her ay, kâr payı üç ayda bir</td>
           </tr>
           <tr>
@@ -1236,41 +1235,43 @@
 
     <div class="note dye col">
       <p style="margin:0;font-family:var(--display);font-weight:700;font-size:1.05rem;text-align:center">
-        Eline geçen = taban ücret <span style="color:var(--ink-3)">ya da</span> prim
-        <span style="color:var(--ink-3)">—</span> hangisi yüksekse
+        Eline geçen = taban ücret <span style="color:var(--dye)">+</span> prim
       </p>
     </div>
 
     <div class="col">
       <ul class="plain">
-        <li><strong>Taban:</strong> asgari ücret. Kötü bir çeyrekte bile bu ödenir, sigortası yatar.
-          Kanun bunu zorunlu tutuyor.</li>
-        <li><strong>Prim:</strong> dönem brüt kârının <strong>%10'u</strong> havuz olur,
-          çalışan sayısına eşit bölünür. İki kişiyse yüzde beş yüzde beş.</li>
-        <li><strong>Tavan:</strong> prim sınırsız büyümez. Kişi başı tavan taban ücretin
+        <li><strong>Taban — garanti:</strong> asgari ücret. Kötü bir çeyrekte bile bu ödenir,
+          sigortası yatar. Kanun zaten bunu zorunlu tutuyor.</li>
+        <li><strong>Prim — üstüne eklenir:</strong> dönem brüt kârının <strong>%10'u</strong>
+          havuz olur, çalışan sayısına eşit bölünür. İki kişiyse yüzde beş yüzde beş.</li>
+        <li><strong>Tavan:</strong> prim sınırsız büyümez. Kişi başı prim tavanı taban ücretin
           <strong>3 katı</strong>. Bu sayı kişiye göre değişebilir — daha kalifiye, daha çok
           sorumluluk alan biri için yönetim kurulu kararıyla yükseltilir.</li>
       </ul>
       <p>
-        Yani prim düşük çıkarsa çalışan yine tabanı alır; yüksek çıkarsa primi alır.
-        <strong>Kazanç arttıkça çalışanın eline geçen de artar</strong> — ama bir yere kadar,
-        çünkü prim kâr paylaşımından önce düşen bir giderdir. Tavan olmasaydı harika bir çeyrekte
-        yatıran ortağın kâr payı erirdi.
+        Yani çalışan ortak <strong>her dönem hem tabanı hem primi alır.</strong>
+        İş iyi giderse primi büyür, kötü giderse yine tabanı garantidir.
+        Emeğin karşılığı doğrudan işin performansına bağlanmış olur.
+      </p>
+      <p>
+        Tavan neden var: prim, kâr paylaşımından <em>önce</em> düşen bir giderdir.
+        Sınırsız olsaydı harika bir çeyrekte, tam ortakların en çok beklediği anda,
+        kâr payı erirdi.
       </p>
     </div>
 
     <div class="note limit col">
-      <h3>Açık olalım: küçükken prim çıkmaz</h3>
+      <h3>Bunun ortağa maliyeti ne?</h3>
       <p>
-        Hesabı yaptık. Havuz brüt kârın %10'u olduğu için, prim ancak <strong>çeyreklik brüt kâr
-        1,8 milyon TL'yi geçerse</strong> tabanı aşar. Başlangıçta bu rakama ulaşmayacağız —
-        yani ilk yıllarda çalışan ortak <strong>fiilen asgari ücret alacak.</strong>
+        Dürüst rakam: demo verimizde çeyreklik brüt kâr 212.900 TL iken prim havuzu
+        <strong>21.290 TL</strong> oluyor, iki çalışana 10.645'er TL. Bu para kâr paylaşımından
+        önce çıktığı için <strong>ortaklara dağıtılan kısım 24.052 TL'den 17.478 TL'ye düşüyor.</strong>
       </p>
       <p style="margin-bottom:0">
-        Bunu saklamıyorum çünkü sistem de saklamıyor: dağıtım ekranında
-        <em>"prim bu dönemde ödenmiyor, eşik şu kadar"</em> diye uyarı çıkıyor.
-        İş büyüdükçe ya oran yükseltilir ya prim tabana ek hâline getirilir —
-        her iki değişiklik de ortaklara açık şekilde yapılır.
+        Yani prim bedava değil, ortağın cebinden çıkıyor. Buna rağmen doğru buluyorum:
+        tezgâhın başındaki kişi işi büyüttükçe kazanmıyorsa, işi büyütmek için bir sebebi de olmaz.
+        Rakamın tamamı sistemde görünür — kim ne aldı, hangi dönemde, ne kadarı taban ne kadarı prim.
       </p>
     </div>
 
@@ -1836,7 +1837,7 @@
       </details>
       <details>
         <summary>Sabri hiç para almazsa nasıl geçiniyor?</summary>
-        <div class="a"><p>Kurucu payı almıyorum, ama <strong>çalışan ortak olarak taban ücret</strong> alıyorum — diğer çalışan ortaklarla aynı şartlarda, aynı prim kuralına tabi. Yani üç kalemden biri (sermaye payı) normal işliyor, ikincisi (ücret) tabana çekilmiş, üçüncüsü (kurucu payı) tamamen durmuş durumda.</p></div>
+        <div class="a"><p>Kurucu payı almıyorum, ama <strong>çalışan ortak olarak taban ücret + prim</strong> alıyorum — diğer çalışan ortaklarla tamamen aynı kurala tabi, ayrıcalığım yok. Yani üç kalemden biri (sermaye payı) normal işliyor, ikincisi (ücret) herkesle aynı, üçüncüsü (kurucu payı) tamamen durmuş durumda.</p></div>
       </details>
       <details>
         <summary>Giderlerin gerçek olduğunu nereden bileceğim?</summary>

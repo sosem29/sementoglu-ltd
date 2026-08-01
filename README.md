@@ -171,15 +171,20 @@ Değerleme ekranında dönem açılır, eksper adı kaydedilir, birim değer hes
 dekont onayında da, pay devrinde de aynı fiyat kullanılır, pazarlık yoktur.
 Yeni sermaye girdiğinde özsermaye ve toplam pay güncellenir, birim fiyat sabit kalır.
 
-### Ücretlendirme — mahsuplu prim
+### Ücretlendirme — garanti + prim
 
 ```
-Ödenen = max( taban , min( prim payı , kişiye özel tavan ) )
+Ödenen = taban + min( prim payı , kişiye özel tavan )      # prim_mode = additive (varsayılan)
+Ödenen = max( taban , min( prim payı , tavan ) )           # prim_mode = offset
 ```
 
-- **Taban** kanunen zorunludur (İş Kanunu m.39); prim tabanın altında kalırsa şirket
-  tamamlar. Peşin ücret feragati geçersiz sayılabilir, sigortasız çalıştırmanın SGK
-  yaptırımı bütün ortaklara yansır — bu yüzden "gönüllü çalışma" tercih edilmedi.
+- **Taban** kanunen zorunludur (İş Kanunu m.39) ve her iki yapıda da ödenir. Peşin ücret
+  feragati geçersiz sayılabilir, sigortasız çalıştırmanın SGK yaptırımı bütün ortaklara
+  yansır — bu yüzden "gönüllü çalışma" tercih edilmedi.
+- **Garanti + prim** varsayılandır: prim her dönem taban üstüne eklenir, yani fiilen ödenir.
+  Mahsuplu yapıda prim ancak brüt kâr `taban × çalışan × 100/havuz%` eşiğini aşarsa
+  tabanı geçer; küçük ölçekte bu eşik ulaşılamaz kalır ve model sabit ücretten farksız
+  çalışır. Sistem o durumda uyarı verir.
 - **Prim havuzu** brüt kârın %10'u, çalışan sayısına eşit bölünür. Ciro değil brüt kâr
   esas alınır: yüksek cirolu ama düşük marjlı bir işte prim, kazanılmamış paradan ödenmesin.
 - **Tavan** taban × katsayı (varsayılan 3). Kişi bazında ayarlanır — kalifiye farkı YK
@@ -191,7 +196,7 @@ Yeni sermaye girdiğinde özsermaye ve toplam pay güncellenir, birim fiyat sabi
 | Uyarı | Ne zaman | Neden önemli |
 |---|---|---|
 | Taban kârı aşıyor | `floorTotal > gross` | Şirket bordrodan zarar ediyor; taban ödenmek zorunda |
-| Prim fiilen ödenmiyor | prim < taban | Eşik `taban × çalışan × 100/havuz%`. Küçük ölçekte %10'luk havuz tabanı geçemez; model sabit ücretten farksız çalışır |
+| Prim fiilen ödenmiyor | mahsuplu yapıda prim < taban | Model sabit ücretten farksız çalışıyor demektir; eşik ekranda gösterilir |
 
 `compensation_model` ayarı `salary` yapılırsa eski model (piyasa ücreti + ertelenmiş
 alacak) devreye girer.

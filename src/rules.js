@@ -569,13 +569,13 @@ function computeDistribution({ grossProfit, workingPartnerCost, overrides = {} }
 }
 
 /**
- * Çalışan ortakların dönemlik ücreti — mahsuplu prim usulü.
+ * Çalışan ortakların dönemlik ücreti — prim usulü. İki yapı desteklenir:
  *
- *   Ödenen = max( taban , min( prim payı , kişiye özel tavan ) )
+ *   additive (garanti + prim) : Ödenen = taban + min( prim payı , tavan )
+ *   offset   (mahsuplu)       : Ödenen = max( taban , min( prim payı , tavan ) )
  *
  * Taban kanunen zorunludur: İş Kanunu m.39 gereği işçi statüsündeki kişiye
  * asgari ücretin altında ödeme yapılamaz ve peşin feragat geçersizdir.
- * Prim tabanın altında kalırsa şirket tabana tamamlar; üstüne çıkarsa prim ödenir.
  *
  * Prim havuzu CİRODAN DEĞİL BRÜT KÂRDAN hesaplanır — yüksek cirolu ama düşük
  * marjlı bir işte prim, şirketin kazanmadığı paradan ödenmesin diye.
@@ -592,6 +592,7 @@ function workingPartnerLabor(months = 3, grossProfit = 0) {
 
   if (model !== 'prim') return legacySalaryLabor(months, workers);
 
+  const additive = (getSetting('prim_mode') || 'additive') === 'additive';
   const poolPct = getNumber('prim_pool_pct');
   const defaultCapMult = getNumber('prim_cap_multiplier') || 3;
   const gross = Math.max(0, Number(grossProfit) || 0);
@@ -609,11 +610,13 @@ function workingPartnerLabor(months = 3, grossProfit = 0) {
     const cap = floor * capMult;
     const primRaw = share;
     const prim = Math.min(primRaw, cap);
-    const total = Math.max(floor, prim);
+    const total = additive ? floor + prim : Math.max(floor, prim);
+    const thisPrim = total - floor;                       // fiilen prim olarak ödenen
+    const thisTopUp = additive ? 0 : Math.max(0, floor - prim);
 
     paid += total;
-    primPaid += Math.max(0, total - floor);
-    topUp += Math.max(0, floor - prim);
+    primPaid += Math.max(0, thisPrim);
+    topUp += thisTopUp;
     cappedAway += Math.max(0, primRaw - cap);
 
     return {
@@ -623,8 +626,9 @@ function workingPartnerLabor(months = 3, grossProfit = 0) {
       cap,
       primRaw,
       prim,
+      primPaid: Math.max(0, thisPrim),
       total,
-      topUp: Math.max(0, floor - prim),
+      topUp: thisTopUp,
       capped: primRaw > cap,
       // Prim usulünde "hak edilen piyasa ücreti" diye bir karşılaştırma yok,
       // dolayısıyla ertelenmiş alacak da doğmaz.
@@ -633,16 +637,16 @@ function workingPartnerLabor(months = 3, grossProfit = 0) {
   });
 
   const floorTotal = lines.reduce((a, l) => a + l.floor, 0);
-  // Prim, tabanı ancak brüt kâr bu seviyeyi aştığında geçer. Küçük ölçekte bu
-  // eşik çok yüksek kalabilir; o durumda prim fiilen hiç ödenmez ve model
-  // sabit asgari ücretten farksız çalışır. Yönetim bunu görmeli.
+  // Mahsuplu yapıda prim, tabanı ancak brüt kâr bu seviyeyi aştığında geçer.
+  // Garanti + prim yapısında böyle bir eşik yoktur — prim her dönem ödenir.
   const highestFloor = lines.length ? Math.max(...lines.map((l) => l.floor)) : 0;
-  const primBreakeven = poolPct > 0 && workers.length > 0
+  const primBreakeven = !additive && poolPct > 0 && workers.length > 0
     ? (highestFloor * workers.length * 100) / poolPct
     : null;
 
   return {
     model: 'prim',
+    additive,
     months,
     paid,
     deferred: 0,

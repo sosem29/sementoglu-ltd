@@ -626,6 +626,36 @@
     .reveal { opacity: 1; transform: none; transition: none; }
   }
 
+  /* ---------------------------------------------------------- print / PDF */
+
+  @media print {
+    :root {
+      --paper: #fff; --paper-2: #fff; --paper-3: #f4f4f1;
+      --ink: #14181a; --ink-2: #3d4547; --ink-3: #6b7375;
+      --rule: #d8d9d2; --rule-2: #b9bbb2;
+      --dye: #1b3690; --guard: #21503b; --limit: #7a4e07; --alarm: #82200f;
+      --on-bar: #fff;
+    }
+    body { font-size: 10.5pt; background: #fff; }
+    .doc { max-width: none; padding: 0; }
+    section { padding: 1.1rem 0; break-inside: auto; }
+    h1 { font-size: 22pt; }
+    h2 { font-size: 15pt; break-after: avoid; }
+    h3, .answer, .eyebrow { break-after: avoid; }
+    .card, .note, .rule, .fall, .demo, .specs, .scroll, .pull, .closer,
+    .steps > li, .checks li, .qa details { break-inside: avoid; }
+    .reveal { opacity: 1 !important; transform: none !important; }
+    /* Demo sekmelerinin hepsi kâğıtta görünsün */
+    .tabs { display: none; }
+    .screen { display: block !important; border-top: 1px solid var(--rule); }
+    .screen:first-of-type { border-top: 0; }
+    .qa details { break-inside: avoid; }
+    .qa summary::after { display: none; }
+    .qa .a { display: block !important; }
+    a { color: var(--ink); text-decoration: none; }
+    .scroll, .table-scroll { overflow: visible; }
+  }
+
   @media (max-width: 34rem) {
     body { font-size: 18px; }
     .steps > li { grid-template-columns: 1.9rem 1fr; gap: 0 .8rem; }

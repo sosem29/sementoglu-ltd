@@ -7,7 +7,8 @@
     "start": "node server.js",
     "seed": "node src/seed.js",
     "dev": "node --watch server.js",
-    "backup": "node src/backup.js"
+    "backup": "node src/backup.js",
+    "sunum": "node scripts/build-sunum.js"
   },
   "repository": {
     "type": "git",

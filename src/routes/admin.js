@@ -671,6 +671,7 @@ router.get('/emek-alacagi', (req, res) => {
       )
       .all(),
     gate: getNumber('gate_deferred_labor'),
+    workers: db.prepare("SELECT * FROM users WHERE status='active' AND is_working_partner=1 ORDER BY name").all(),
   });
 });
 
@@ -681,8 +682,25 @@ router.post('/emek-alacagi', (req, res) => {
 
   const row = R.deferredLaborLedger().rows.find((r) => r.user_id === u.id);
   const outstanding = row ? row.outstanding : 0;
-  const amount = Math.min(num(b.amount) || outstanding, outstanding);
-  if (amount <= 0) return back(req, res, '/admin/emek-alacagi', 'err', 'Kapatılacak bakiye yok.');
+
+  // İki kaynak var:
+  //  a) Eski maaş modelinden birikmiş alacak → girilen tutar bakiyeyi aşamaz.
+  //  b) Prim usulünde birikmiş bakiye olmaz; 7,5M eşiğindeki geçmiş emek primi
+  //     ortaklar oylamasıyla belirlenir, tutarı buraya elle yazılır ve
+  //     hangi karara dayandığı nota işlenir.
+  let amount;
+  if (outstanding > 0) {
+    amount = Math.min(num(b.amount) || outstanding, outstanding);
+  } else {
+    amount = num(b.amount);
+    if (amount <= 0)
+      return back(req, res, '/admin/emek-alacagi', 'err',
+        'Birikmiş bakiye yok. Ortaklar oylamasıyla belirlenen prim tutarını yazın.');
+    if (!String(b.note || '').trim())
+      return back(req, res, '/admin/emek-alacagi', 'err',
+        'Birikmiş bakiye dışı ödemede karar/oylama referansı zorunlu — Not alanını doldurun.');
+  }
+  if (amount <= 0) return back(req, res, '/admin/emek-alacagi', 'err', 'Geçerli bir tutar girin.');
 
   if (b.method === 'shares') {
     // Paya çevirme: şirketten nakit çıkmaz, yeni pay ihraç edilir.

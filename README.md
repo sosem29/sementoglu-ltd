@@ -25,8 +25,9 @@ Node.js 20+ dışında hiçbir şey gerekmez. Veritabanı tek bir dosya, harici 
 
 ```bash
 npm install
-npm run seed     # demo verisi: 10 ortak, 4 makine, 8 iş, değerleme, kâr dağıtımı
+npm run seed     # demo: 10 ortak, 3+1 makine, 8 iş, 18 gider, tahsilat, oylama, belgeler
 npm start        # http://localhost:3000
+npm run backup   # elle yedek (sunucu zaten günde bir alır)
 ```
 
 `npm run dev` dosya değişince otomatik yeniden başlatır.
@@ -102,10 +103,10 @@ büyüdükçe gevşer. Erken aşama daha sıkıdır; şirket kendini ispatladık
 
 | Toplanan sermaye | Ne değişir |
 |---|---|
-| `0 – 2.500.000` | Dağıtılabilir kârın **%50'si acil durum fonunda** tutulur · çalışan ortaklar **asgari ücretle sigortalı**, fark ertelenmiş alacak olarak birikir · erken çıkışta **%15 iskonto** · kurucu payı **doğmaz** |
-| `2.500.000` | Acil durum fonu durur · **piyasa ücretine** geçilir · çıkış iskontosu kalkar |
+| `0 – 2.500.000` | Dağıtılabilir kârın **%50'si acil durum fonunda** tutulur · erken çıkışta **%15 iskonto** · kurucu payı **doğmaz** |
+| `2.500.000` | Acil durum fonu durur · çıkış iskontosu kalkar · dağıtılan kâr iki katına çıkar |
 | `5.000.000` *(veya 100 ortak)* | **Kurucu payı başlar** · **kapalı çevre kapanır**, yeni ortak alınmaz |
-| `7.500.000` | Birikmiş **ertelenmiş emek alacağı ödenir** (YK önerir, ortaklar onaylar) |
+| `7.500.000` | **Geçmiş emek primi** gündeme gelir — YK önerir, ortaklar sistemden oylar; nakit ya da paya çevrilerek ödenir |
 
 Yönetim kurulu üyesinin tek imza karar limiti de buna bağlıdır: toplanan
 sermayenin **%20'si**, tavan yoktur (500.000 TL'de 100.000, 5.000.000 TL'de 1.000.000).
@@ -170,6 +171,54 @@ Değerleme ekranında dönem açılır, eksper adı kaydedilir, birim değer hes
 dekont onayında da, pay devrinde de aynı fiyat kullanılır, pazarlık yoktur.
 Yeni sermaye girdiğinde özsermaye ve toplam pay güncellenir, birim fiyat sabit kalır.
 
+### Ücretlendirme — mahsuplu prim
+
+```
+Ödenen = max( taban , min( prim payı , kişiye özel tavan ) )
+```
+
+- **Taban** kanunen zorunludur (İş Kanunu m.39); prim tabanın altında kalırsa şirket
+  tamamlar. Peşin ücret feragati geçersiz sayılabilir, sigortasız çalıştırmanın SGK
+  yaptırımı bütün ortaklara yansır — bu yüzden "gönüllü çalışma" tercih edilmedi.
+- **Prim havuzu** brüt kârın %10'u, çalışan sayısına eşit bölünür. Ciro değil brüt kâr
+  esas alınır: yüksek cirolu ama düşük marjlı bir işte prim, kazanılmamış paradan ödenmesin.
+- **Tavan** taban × katsayı (varsayılan 3). Kişi bazında ayarlanır — kalifiye farkı YK
+  kararıyla yansıtılır. Kanuni zorunluluk değil, tasarım tercihi: prim kâr şelalesinden
+  önce düşer, sınırsız olursa yatıran ortağın payını eritir.
+
+İki uyarı `rules.js` içinde hesaplanır ve dağıtım ekranında gösterilir:
+
+| Uyarı | Ne zaman | Neden önemli |
+|---|---|---|
+| Taban kârı aşıyor | `floorTotal > gross` | Şirket bordrodan zarar ediyor; taban ödenmek zorunda |
+| Prim fiilen ödenmiyor | prim < taban | Eşik `taban × çalışan × 100/havuz%`. Küçük ölçekte %10'luk havuz tabanı geçemez; model sabit ücretten farksız çalışır |
+
+`compensation_model` ayarı `salary` yapılırsa eski model (piyasa ücreti + ertelenmiş
+alacak) devreye girer.
+
+### Gelir, gider ve kasa
+
+Brüt kâr **elle yazılmaz**, kayıtlardan hesaplanır:
+
+```
+Brüt kâr = dönem geliri − (iş maliyetleri + şirket giderleri)
+```
+
+- `expenses` — kategori, KDV, tedarikçi, fatura görseli, makine bazlı maliyet
+- `payments` — iş bazlı tahsilat; fatura tarihi ve vadeden gecikme hesaplanır
+- `receivables()` — 30/60/90+ gün alacak yaşlandırma
+- `cashPosition()` — giren (sermaye + tahsilat + devir kesintisi) eksi çıkan
+  (gider + iş maliyeti + ücret + dağıtım)
+
+Elle geçersiz kılma mümkündür ama ekranda ayrıca işaretlenir ve denetim izine düşer.
+
+### Ortak oylaması
+
+`votes` + `vote_ballots`. Oy ağırlığı **oyun kullanıldığı andaki pay adedi**.
+Nisap (`quorum_pct`) katılım üzerinden, kabul eşiği (`pass_pct`) evet+hayır üzerinden
+hesaplanır. Oylar açıktır; kim ne oy verdi hem yönetim hem ortak ekranında görünür.
+Kapalı oylamaya oy verilemez.
+
 ### Madde 5 — Kâr dağıtımı
 
 Brüt kâr girilir, gerisi otomatik:
@@ -184,7 +233,12 @@ Brüt kâr
 − Acil durum fonu %50            (yalnız 2.500.000 TL eşiğine kadar)
 − Kurucu intifa payı %10         (TTK 348 tavanı; 5.000.000 TL eşiğine kadar sıfır)
 = Paylara oranla dağıtılan
+− Kâr payı stopajı               (ayardan; ücretten kesilmez, sadece kâr payı ve intifadan)
+= Ortağın hesabına yatan net
 ```
+
+Her dağıtım satırında brüt, stopaj ve net ayrı ayrı saklanır (`distribution_lines`).
+Stopaj oranı mevzuatla değişir — `withholding_tax_pct` ayarından güncellenmelidir.
 
 Erken aşamada 100 TL net kârın **~31 TL'si** ortaklara ulaşır; her iki eşik de
 aşıldıktan sonra ~56 TL. Fonda tutulan kısım kaybolmaz — özsermayeye, dolayısıyla
@@ -226,6 +280,18 @@ Onaylanınca her ortak kendi payını "Kâr Payları" ekranında kalem kalem gö
 - **Yönetim kurulu:** Üye sayısı ayarlardadır. Tek imza karar limiti sabit tutar
   değil, toplanan sermayenin yüzdesidir (`board_solo_pct`, varsayılan %20) —
   tavan yoktur, sermaye büyüdükçe limit birlikte büyür.
+- **Fiyatlama:** `priceQuote()` amortisman (alım bedeli ÷ kapasite × 60 ay) + elektrik
+  + işçilik + genel gider payından saat maliyetini, oradan hedef marjla teklif fiyatını
+  hesaplar. Yanlış fiyatlama küçük atölyelerin bir numaralı batma sebebidir.
+
+### Belge arşivi ve yedekleme
+
+`documents` tablosu — ortaklar sözleşmesi, esas sözleşme, YK kararları, eksper raporu.
+**Bütün ortaklara açıktır**; kişisel veri içeren belge yüklenmemelidir.
+
+Yedekleme sunucu açılışında ve günde bir çalışır (`src/backup.js`), better-sqlite3'ün
+`backup()` API'siyle tutarlı kopya alır — WAL açıkken düz dosya kopyası bozuk yedek
+üretebilirdi. Son 14 yedek saklanır, elle almak için `npm run backup`.
 
 ---
 

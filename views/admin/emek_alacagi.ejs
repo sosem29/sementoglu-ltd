@@ -29,11 +29,61 @@
   <% } %>
 </div>
 
+<% if (settings.compensation_model === 'prim') { %>
+<div class="card">
+  <div class="card-head"><h2>Geçmiş emek primi</h2></div>
+  <p>
+    Prim usulünde ay ay biriken bir alacak oluşmaz — çalışan ortak her dönem
+    <strong>taban ücret ya da prim, hangisi yüksekse</strong> onu alır.
+  </p>
+  <p>
+    Buna karşılık erken yıllarda taban ücretle çalışıldığı için,
+    toplanan sermaye <strong><%= money(gate) %> TL</strong>'ye ulaştığında
+    <strong>geçmiş emek primi</strong> gündeme gelir. Tutarını yönetim kurulu önerir,
+    <a href="/admin/oylama">ortaklar oylar</a>; kabul edilirse aşağıdan
+    nakit ödeme veya paya çevirme olarak kaydedilir.
+  </p>
+  <div class="alert <%= phase.deferredPayable ? 'ok' : 'warn' %>" style="margin-bottom:0">
+    <%= phase.deferredPayable
+        ? 'Eşik geçildi — prim ortaklara sunulabilir.'
+        : 'Eşiğe ulaşılmadı (toplanan sermaye ' + money(phase.raised) + ' TL). Erken ödeme yapılacaksa gerekçesi karar notuna yazılmalı.' %>
+  </div>
+
+  <div class="card-head" style="margin-top:1.4rem"><h3>Ödeme kaydet</h3></div>
+  <form method="post" action="/admin/emek-alacagi"
+        data-confirm="Ödeme kaydedilecek. Paya çevirme seçilirse yeni pay ihraç edilir ve diğer ortakların oranı seyrelir. Devam?">
+    <div class="row">
+      <div class="field"><label>Ortak</label>
+        <select name="user_id" required>
+          <option value="">— seçin —</option>
+          <% workers.forEach(function (w) { %><option value="<%= w.id %>"><%= w.name %></option><% }) %>
+        </select></div>
+      <div class="field"><label>Tutar (TL)</label><input type="text" name="amount" required></div>
+      <div class="field"><label>Ödeme şekli</label>
+        <select name="method">
+          <option value="shares">Paya çevir — nakit çıkmaz</option>
+          <option value="cash">Nakit öde</option>
+        </select></div>
+    </div>
+    <div class="field"><label>Karar / oylama referansı</label>
+      <input type="text" name="note" required placeholder="Örn. Ortaklar oylaması 2028/3 — kabul">
+      <div class="help">Birikmiş bakiye dışı ödemede zorunlu.</div></div>
+    <button class="btn primary" type="submit">Kaydet</button>
+  </form>
+</div>
+<% } %>
+
 <div class="card">
   <div class="card-head"><h2>Kişi bazında bakiye</h2><div class="spacer"></div>
     <span class="badge">Birim pay <%= money(unit) %> TL</span></div>
   <% if (ledger.rows.length === 0) { %>
-    <div class="empty">Henüz ertelenmiş alacak oluşmadı.</div>
+    <div class="empty">
+      <% if (settings.compensation_model === 'prim') { %>
+        Prim usulünde biriken alacak oluşmaz — ödemeler yukarıdan kaydedilir.
+      <% } else { %>
+        Henüz ertelenmiş alacak oluşmadı.
+      <% } %>
+    </div>
   <% } else { %>
   <div class="table-scroll"><table>
     <thead><tr>

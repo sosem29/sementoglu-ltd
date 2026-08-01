@@ -654,6 +654,7 @@
       <div class="spec"><dt>Ortak sayısı üst sınırı</dt><dd><b>100</b> kişi</dd></div>
       <div class="spec"><dt>Kapalı çevre hedefi</dt><dd><b>5.000.000</b> TL</dd></div>
       <div class="spec"><dt>Para en az ne kadar bağlı kalır</dt><dd><b>24</b> ay</dd></div>
+      <div class="spec"><dt>Çalışan ortak ücreti</dt><dd>Taban ya da prim<br>hangisi yüksekse</dd></div>
     </dl>
   </header>
 
@@ -732,8 +733,8 @@
         <span class="amt"><span class="chip limit">En sıkı dönem</span></span>
         <span class="why">
           • Dağıtılabilir kârın <strong>yarısı acil durum fonunda</strong> tutulur, yarısı dağıtılır<br>
-          • Çalışan ortaklar <strong>asgari ücretle ve sigortalı</strong> çalışır; hak ettikleri fark
-            kayda geçer, sonra ödenir<br>
+          • Çalışan ortaklar <strong>asgari ücretle ve sigortalı</strong> çalışır; kâr büyürse
+            prim devreye girer<br>
           • <strong>Ben (kurucu) hiçbir şey almam</strong> — kurucu payı bu dönemde hiç doğmaz<br>
           • Bu dönemde çıkan ortağa <strong>%15 iskonto</strong> uygulanır
         </span>
@@ -743,8 +744,8 @@
         <span class="amt"><span class="chip guard">Rahatlama</span></span>
         <span class="why">
           Acil durum fonu durur, kârın tamamı normal şelaleye girer ·
-          çalışan ortaklar <strong>piyasa ücretine</strong> geçer ·
-          erken çıkış iskontosu <strong>tamamen kalkar</strong>
+          erken çıkış iskontosu <strong>tamamen kalkar</strong> ·
+          ortağa dağıtılan kâr <strong>iki katına çıkar</strong>
         </span>
       </div>
       <div class="fall-row total">
@@ -759,8 +760,10 @@
         <span class="lbl">7.500.000 TL toplanınca</span>
         <span class="amt"><span class="chip guard">Ödeme</span></span>
         <span class="why">
-          Erken dönemde asgari ücretle çalışan ortakların <strong>biriken alacağı ödenir.</strong>
-          Tutarı yönetim kurulu önerir, <strong>ortaklar oylar.</strong>
+          Erken yıllarda taban ücretle çalışan ortaklara <strong>geçmiş emek primi</strong> verilir.
+          Tutarı yönetim kurulu önerir, <strong>ortaklar sistemden oy vererek onaylar.</strong>
+          Nakit ödenebilir ya da o günkü değerden <strong>paya çevrilebilir</strong> —
+          ikincisinde şirketten para çıkmaz, çalışan ortak daha büyük sahip olur.
         </span>
       </div>
     </div>
@@ -1116,6 +1119,17 @@
         <span class="lbl">Ortaklara payları oranında dağıtılan</span>
         <span class="amt">30,88 TL</span>
       </div>
+      <div class="fall-row out">
+        <span class="lbl">Kâr payı stopajı</span>
+        <span class="amt">− 4,63 TL</span>
+        <span class="why">Devlet vergisi. Şirket kaynağında keser, ortağın hesabına <strong>net</strong> tutar yatar.
+          Oranı mevzuatla değişir; sistemde ayardan gelir ve her dağıtımda brüt / stopaj / net
+          ayrı ayrı yazılır. <strong>Ücretten stopaj kesilmez</strong> — o bordro tarafıdır.</span>
+      </div>
+      <div class="fall-row total">
+        <span class="lbl">Hesabınıza yatan (net)</span>
+        <span class="amt">26,25 TL</span>
+      </div>
     </div>
 
     <div class="fall-bar col" aria-hidden="true">
@@ -1133,8 +1147,9 @@
 
     <div class="col">
       <p style="margin-top:1.6rem;">
-        Yani şu anki dönemde <strong>100 TL net kârın yaklaşık 31 TL'si ortaklara gider.</strong>
-        Yüzde 10 payı olan bir ortak bunun onda birini, yani 3,09 TL'sini alır.
+        Yani şu anki dönemde <strong>100 TL net kârın yaklaşık 31 TL'si ortaklara ayrılır</strong>,
+        stopaj düşülünce hesabınıza <strong>26 TL</strong> yatar.
+        Yüzde 10 payı olan bir ortak bunun onda birini alır.
       </p>
       <p>
         Bunu saklamıyorum: <strong>erken dönemde elinize geçen az.</strong>
@@ -1195,8 +1210,8 @@
         <tbody>
           <tr>
             <td><strong>Çalışan ortak</strong><br><span style="font-size:.85rem;color:var(--ink-2)">Tezgâhta duran, iş takip eden</span></td>
-            <td>Piyasa şartlarında maaş <strong>artı</strong> payı oranında kâr payı</td>
-            <td>Maaş her ay, kâr payı üç ayda bir</td>
+            <td>Taban ücret ya da prim (hangisi yüksekse) <strong>artı</strong> payı oranında kâr payı</td>
+            <td>Ücret her ay, kâr payı üç ayda bir</td>
           </tr>
           <tr>
             <td><strong>Yatıran ortak</strong><br><span style="font-size:.85rem;color:var(--ink-2)">Sermaye koyan, işte çalışmayan</span></td>
@@ -1213,16 +1228,49 @@
         Kimin çalışan ortak olduğu ve maaşının ne olduğu sistemde yazılıdır, herkes görür.
       </p>
 
-      <h3 style="margin:1.8rem 0 .6rem">Ama ilk dönemde tam maaş almıyorlar</h3>
+      <h3 style="margin:1.8rem 0 .6rem">Ücret sabit maaş değil — prim usulü</h3>
       <p>
-        Toplanan sermaye 2,5 milyona ulaşana kadar çalışan ortaklar <strong>asgari ücretle</strong> çalışıyor.
-        Hak ettikleri piyasa ücreti ile aldıkları arasındaki fark <strong>her ay sisteme yazılıyor</strong> —
-        kaybolmuyor, unutulmuyor, herkes görüyor. Bu birikmiş alacak, sermaye 7,5 milyona ulaşınca
-        yönetim kurulunun önerisi ve <strong>ortakların oyuyla</strong> ödeniyor.
+        Çalışan ortağa sabit bir maaş bağlamıyoruz. Kural tek cümle:
       </p>
+    </div>
+
+    <div class="note dye col">
+      <p style="margin:0;font-family:var(--display);font-weight:700;font-size:1.05rem;text-align:center">
+        Eline geçen = taban ücret <span style="color:var(--ink-3)">ya da</span> prim
+        <span style="color:var(--ink-3)">—</span> hangisi yüksekse
+      </p>
+    </div>
+
+    <div class="col">
+      <ul class="plain">
+        <li><strong>Taban:</strong> asgari ücret. Kötü bir çeyrekte bile bu ödenir, sigortası yatar.
+          Kanun bunu zorunlu tutuyor.</li>
+        <li><strong>Prim:</strong> dönem brüt kârının <strong>%10'u</strong> havuz olur,
+          çalışan sayısına eşit bölünür. İki kişiyse yüzde beş yüzde beş.</li>
+        <li><strong>Tavan:</strong> prim sınırsız büyümez. Kişi başı tavan taban ücretin
+          <strong>3 katı</strong>. Bu sayı kişiye göre değişebilir — daha kalifiye, daha çok
+          sorumluluk alan biri için yönetim kurulu kararıyla yükseltilir.</li>
+      </ul>
       <p>
-        Amaç ilk yıllarda şirketten nakit çıkmasını önlemek. Ama <strong>tamamen ücretsiz çalıştırmıyoruz</strong> —
-        sigortalı olarak asgari ücret ödeniyor.
+        Yani prim düşük çıkarsa çalışan yine tabanı alır; yüksek çıkarsa primi alır.
+        <strong>Kazanç arttıkça çalışanın eline geçen de artar</strong> — ama bir yere kadar,
+        çünkü prim kâr paylaşımından önce düşen bir giderdir. Tavan olmasaydı harika bir çeyrekte
+        yatıran ortağın kâr payı erirdi.
+      </p>
+    </div>
+
+    <div class="note limit col">
+      <h3>Açık olalım: küçükken prim çıkmaz</h3>
+      <p>
+        Hesabı yaptık. Havuz brüt kârın %10'u olduğu için, prim ancak <strong>çeyreklik brüt kâr
+        1,8 milyon TL'yi geçerse</strong> tabanı aşar. Başlangıçta bu rakama ulaşmayacağız —
+        yani ilk yıllarda çalışan ortak <strong>fiilen asgari ücret alacak.</strong>
+      </p>
+      <p style="margin-bottom:0">
+        Bunu saklamıyorum çünkü sistem de saklamıyor: dağıtım ekranında
+        <em>"prim bu dönemde ödenmiyor, eşik şu kadar"</em> diye uyarı çıkıyor.
+        İş büyüdükçe ya oran yükseltilir ya prim tabana ek hâline getirilir —
+        her iki değişiklik de ortaklara açık şekilde yapılır.
       </p>
     </div>
 
@@ -1235,6 +1283,11 @@
         para cezası, geriye dönük prim, gecikme zammı.
         <strong>Bu faturayı çalışan ortak değil, bütün ortaklar öderdi.</strong>
         O yüzden yasal yoldan yapıyoruz.
+      </p>
+      <p style="margin-bottom:0">
+        Bir koruma daha: taban ücretler dönem kârını aşarsa sistem yönetime
+        <strong>kırmızı uyarı</strong> veriyor. Çünkü o durumda şirket bordrodan zarar ediyor
+        demektir ve ya iş hacmi artmalı ya çalışan sayısı gözden geçirilmelidir.
       </p>
     </div>
   </section>
@@ -1339,6 +1392,49 @@
           kendileri alabilir; üstü için ortaklara gitmek zorundalar. Bugün bu <strong>100.000 TL</strong>
           demek. Oran sabit olduğu için limit sermayeyle birlikte büyür — böylece hem iş yürür,
           hem yetki her zaman şirketin büyüklüğüyle orantılı kalır.
+        </p>
+      </div>
+      <div class="rule">
+        <div class="rule-top"><h3>Her gideri faturasıyla görürsünüz</h3><span class="chip guard">Korur</span></div>
+        <p>
+          Bu, en çok üstünde durduğum madde. Kâr hesabında "brüt kâr şu kadar" diye bir rakam
+          <strong>elle yazılmıyor.</strong> Kira, elektrik, malzeme, muhasebe, bakım —
+          her gider kalem kalem sisteme giriliyor ve <strong>faturasının fotoğrafı ekleniyor.</strong>
+          Brüt kâr bunlardan hesaplanıyor.
+        </p>
+        <p>
+          Yani "bana güvenin, bu kadar kâr kaldı" demiyorum.
+          <strong>Rakamı siz de aynı kayıtlardan görüyorsunuz.</strong>
+          Elle düzeltme yapılırsa bu da ayrıca işaretleniyor.
+        </p>
+      </div>
+      <div class="rule">
+        <div class="rule-top"><h3>Önemli kararları siz oyluyorsunuz</h3><span class="chip guard">Korur</span></div>
+        <p>
+          Sistemde oylama var. Yönetim kurulu gündemi açıyor, ortaklar
+          <strong>payı oranında oy kullanıyor</strong>, sonuç ve <em>kim ne oy verdi</em> kayıtta duruyor.
+          Nisap sağlanmazsa karar geçmiyor.
+        </p>
+        <p>
+          Çalışan ortağa verilecek geçmiş emek primi, sıradaki makinenin hangi hat olacağı gibi
+          konular buradan geçiyor. <strong>"Ortaklar onaylar" cümlesi sözde kalmıyor</strong>,
+          karşılığı olan bir ekran var.
+        </p>
+      </div>
+      <div class="rule">
+        <div class="rule-top"><h3>Belgeler arşivde, herkese açık</h3><span class="chip guard">Korur</span></div>
+        <p>
+          Ortaklar sözleşmesi, esas sözleşme, yönetim kurulu kararları, eksper raporu —
+          hepsi sistemde duruyor ve her ortak indirebiliyor.
+          <strong>İmzaladığınız metni istediğiniz an açıp okuyabilirsiniz.</strong>
+        </p>
+      </div>
+      <div class="rule">
+        <div class="rule-top"><h3>Paranın nerede olduğu görünüyor</h3><span class="chip guard">Korur</span></div>
+        <p>
+          Kasa/banka bakiyesi, tahsil edilmiş ve edilmemiş alacaklar, hangi müşteri kaç gün
+          geciktirdi — hepsi ekranda. Küçük atölyelerin en sık battığı durum
+          <strong>"ciro var ama kasa boş"</strong>tur; bu ekran onu gizlemek yerine görünür kılar.
         </p>
       </div>
       <div class="rule">
@@ -1502,6 +1598,16 @@
         24 ayı dolmamış birinin çıkış talebi açılmıyor. Pencere kapalıyken devir tamamlanmıyor.
         Kimsenin iyi niyetine kalmıyor.
       </p>
+      <p>
+        Ortak olarak göreceğiniz ekranlar: <strong>payınız ve değeri</strong>, gönderdiğiniz dekontlar,
+        <strong>her gider kalemi faturasıyla</strong>, makinelerin doluluğu, iş emirleri,
+        kâr payı dökümü (brüt / stopaj / net), <strong>kasa bakiyesi ve gecikmiş alacaklar</strong>,
+        pay defterinin tamamı, açık oylamalar ve belge arşivi.
+      </p>
+      <p>
+        Yönetimin görüp sizin göremediği tek şey <strong>başkalarının banka dekontları</strong> —
+        o da kişisel veri olduğu için. Onun dışında gizli bölüm yok.
+      </p>
       <p style="font-size:.95rem; color:var(--ink-2);">
         Aşağıdaki ekranlar gerçek sistemden. Sekmelere tıklayarak gezinebilirsiniz.
       </p>
@@ -1518,6 +1624,9 @@
         <button class="tab" role="tab" aria-selected="false" aria-controls="s3" id="t3">Çıkış kuralları</button>
         <button class="tab" role="tab" aria-selected="false" aria-controls="s4" id="t4">Makineler</button>
         <button class="tab" role="tab" aria-selected="false" aria-controls="s5" id="t5">Pay defteri</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="s6" id="t6">Giderler</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="s7" id="t7">Oylama</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="s8" id="t8">Alacaklar</button>
       </div>
 
       <div class="screen" id="s1" role="tabpanel" aria-labelledby="t1" data-on>
@@ -1617,6 +1726,72 @@
           <div class="f">20.000 / 100.000 pay kullanıldı. Bir yılda şirketin en fazla %20'si el değiştirebilir.</div>
         </div>
       </div>
+
+      <div class="screen" id="s6" role="tabpanel" aria-labelledby="t6">
+        <h4>Şirket giderleri</h4>
+        <p class="sub">Her kalem faturasıyla · brüt kâr elle yazılmıyor, buradan hesaplanıyor</p>
+        <div class="tiles">
+          <div class="tile"><div class="k">Dönem geliri</div><div class="v">563.000<small> TL</small></div><div class="f">son 3 ay</div></div>
+          <div class="tile"><div class="k">Toplam gider</div><div class="v">350.100<small> TL</small></div><div class="f">iş maliyeti + şirket gideri</div></div>
+          <div class="tile hi"><div class="k">Brüt kâr</div><div class="v">212.900<small> TL</small></div><div class="f">gelir − gider</div></div>
+        </div>
+        <div class="demo-rows">
+          <div class="r"><span><b>Atölye kirası</b><br><span class="meta">Emlak Ltd. · fatura ekli</span></span><span class="tl">18.000,00</span></div>
+          <div class="r"><span><b>Elektrik faturası</b><br><span class="meta">Elektrik Dağıtım · fatura ekli</span></span><span class="tl">13.200,00</span></div>
+          <div class="r"><span><b>PLA / PETG filament (60 kg)</b><br><span class="meta">Filament Tedarik · 3D Printer 1</span></span><span class="tl">24.000,00</span></div>
+          <div class="r"><span><b>Aylık muhasebe hizmeti</b><br><span class="meta">SMMM Bürosu</span></span><span class="tl">7.500,00</span></div>
+          <div class="r"><span><b>Nozzle ve kayış değişimi</b><br><span class="meta">Teknik Servis · 3D Printer 1</span></span><span class="tl">4.200,00</span></div>
+          <div class="r"><span><span class="meta">… ve diğer gider kalemleri</span></span><span class="tl">—</span></div>
+        </div>
+        <div class="note guard" style="margin:1rem 0 0;font-size:.83rem">
+          Her satırın faturası sisteme yüklü. "Bu kadar kâr kaldı" cümlesine güvenmek zorunda değilsiniz —
+          rakamı siz de aynı kayıtlardan görüyorsunuz.
+        </div>
+      </div>
+
+      <div class="screen" id="s7" role="tabpanel" aria-labelledby="t7">
+        <h4>Sıradaki makine yatırımı — hangi hat?</h4>
+        <p class="sub">Oyunuzun ağırlığı payınız kadar: 50.000 pay</p>
+        <p style="font-size:.83rem;line-height:1.5;color:var(--ink-2);margin:0 0 .9rem">
+          Baskı hattında doluluk %60 eşiğini geçti. Yönetim kurulu üç seçeneği ortakların görüşüne sunuyor:
+          dördüncü bir 3D printer, CNC router ya da nakış makinesi.
+          Yönetim kurulu CNC'yi öneriyor — elimizde iki somut iş bağlantısı var.
+        </p>
+        <div class="tiles">
+          <div class="tile"><div class="k">Evet</div><div class="v">150.000<small> pay</small></div><div class="f">%30</div></div>
+          <div class="tile"><div class="k">Hayır</div><div class="v">50.000<small> pay</small></div><div class="f">%10</div></div>
+          <div class="tile"><div class="k">Katılım</div><div class="v">40<small>%</small></div><div class="f">nisap %50 — henüz sağlanmadı</div></div>
+        </div>
+        <div class="demo-rows">
+          <div class="r"><span><b>Elif Şahin</b></span><span class="pill y">Evet · 50.000 pay</span></div>
+          <div class="r"><span><b>Burak Demir</b></span><span class="pill y">Evet · 50.000 pay</span></div>
+          <div class="r"><span><b>Mehmet Aydın</b></span><span class="pill y">Evet · 50.000 pay</span></div>
+          <div class="r"><span><b>Zeynep Yıldız</b></span><span class="pill w">Hayır · 50.000 pay</span></div>
+        </div>
+        <div class="note limit" style="margin:1rem 0 0;font-size:.83rem">
+          Oylar açık — ortaklık kararlarında gizli oy yok. Nisap sağlanmazsa karar geçmez.
+        </div>
+      </div>
+
+      <div class="screen" id="s8" role="tabpanel" aria-labelledby="t8">
+        <h4>Tahsilat ve alacaklar</h4>
+        <p class="sub">"Ciro var, kasa boş" durumunu görünür kılar</p>
+        <div class="tiles">
+          <div class="tile hi"><div class="k">Kasa / banka</div><div class="v">94.188<small> TL</small></div><div class="f">şirkette şu an duran para</div></div>
+          <div class="tile"><div class="k">Açık alacak</div><div class="v">291.000<small> TL</small></div><div class="f">henüz tahsil edilmedi</div></div>
+          <div class="tile"><div class="k">Tahsil edilen</div><div class="v">141.000<small> TL</small></div><div class="f">tüm işler</div></div>
+        </div>
+        <div class="demo-rows">
+          <div class="r"><span><b>Diş modeli / yüksek çözünürlük</b><br><span class="meta">Medikal Laboratuvar · kalan 52.000</span></span><span class="pill w">88 gün gecikme</span></div>
+          <div class="r"><span><b>Seri aparat üretimi</b><br><span class="meta">Beyaz Eşya Tedarikçisi · kalan 62.000</span></span><span class="pill w">28 gün gecikme</span></div>
+          <div class="r"><span><b>Aparat ve fikstür üretimi</b><br><span class="meta">Beyaz Eşya Tedarikçisi · kalan 116.000</span></span><span class="pill y">vadesinde</span></div>
+          <div class="r"><span><b>Kalıp öncesi numune</b><br><span class="meta">Otomotiv Yan Sanayi · 30.000 avans alındı</span></span><span class="pill y">vadesinde</span></div>
+        </div>
+        <div class="note alarm" style="margin:1rem 0 0;font-size:.83rem">
+          Gecikmiş alacak, kâğıt üzerinde kârlı görünen bir atölyeyi batırabilir.
+          Sistem 30 / 60 / 90 gün olarak yaşlandırıyor ki kimse "iyi gidiyoruz" sanmasın.
+        </div>
+      </div>
     </div>
 
     <div class="note dye col">
@@ -1661,7 +1836,23 @@
       </details>
       <details>
         <summary>Sabri hiç para almazsa nasıl geçiniyor?</summary>
-        <div class="a"><p>Kurucu payı almıyorum, ama <strong>çalışan ortak olarak asgari ücret</strong> alıyorum — diğer çalışan ortaklarla aynı şartlarda. Hak ettiğim piyasa ücreti ile aldığım arasındaki fark da onlarınki gibi ertelenmiş alacak olarak yazılıyor. Yani üç kalemden biri (sermaye payı) normal işliyor, ikincisi (ücret) asgariye çekilmiş, üçüncüsü (kurucu payı) tamamen durmuş durumda.</p></div>
+        <div class="a"><p>Kurucu payı almıyorum, ama <strong>çalışan ortak olarak taban ücret</strong> alıyorum — diğer çalışan ortaklarla aynı şartlarda, aynı prim kuralına tabi. Yani üç kalemden biri (sermaye payı) normal işliyor, ikincisi (ücret) tabana çekilmiş, üçüncüsü (kurucu payı) tamamen durmuş durumda.</p></div>
+      </details>
+      <details>
+        <summary>Giderlerin gerçek olduğunu nereden bileceğim?</summary>
+        <div class="a"><p>Her gider kaydına <strong>faturanın fotoğrafı veya PDF'i</strong> ekleniyor ve siz açıp bakabiliyorsunuz. Kategori, tutar, KDV, tedarikçi ve tarih ayrı ayrı görünüyor. Brüt kâr bu kayıtlardan hesaplanıyor — elle yazılan bir rakam değil. Bir kalem elle düzeltilirse sistem bunu ayrıca işaretliyor.</p></div>
+      </details>
+      <details>
+        <summary>Hangi kararlarda oy kullanacağım?</summary>
+        <div class="a"><p>Yönetim kurulunun tek başına alamayacağı her konuda. Somut örnekler: çalışan ortağa verilecek geçmiş emek primi, sıradaki makinenin hangi hat olacağı, tek imza limitini aşan harcamalar, esas sözleşme değişiklikleri. Oy ağırlığınız payınız kadar. <strong>Nisap sağlanmazsa karar geçmez</strong> — yani ortakların yeterince katılmadığı bir karar yürürlüğe girmiyor.</p></div>
+      </details>
+      <details>
+        <summary>Kâr payım hesabıma neden daha az yattı?</summary>
+        <div class="a"><p>Kâr payından <strong>stopaj</strong> kesiliyor — bu bir vergi ve şirket kaynağında kesip devlete yatırmak zorunda. Sistemde her dağıtımda brüt tutar, kesilen stopaj ve elinize geçen net tutar ayrı ayrı yazılı, sürpriz olmuyor. Oranı mali müşavir belirliyor, ben kafadan söylemiyorum.</p></div>
+      </details>
+      <details>
+        <summary>Kayıtlar silinir ya da bozulursa ne olur?</summary>
+        <div class="a"><p>Sistem her gün otomatik yedek alıyor ve son 14 yedeği saklıyor. Ayrıca hiçbir kayıt gerçekten silinmiyor: pay defteri hareket bazlı çalışıyor, yani bakiye üzerine yazılmıyor, her giriş ve çıkış ayrı satır olarak duruyor. Kimin ne zaman ne yaptığı da ayrı bir kayıtta tutuluyor.</p></div>
       </details>
       <details>
         <summary>5 milyona hiç ulaşamazsak ne olur?</summary>

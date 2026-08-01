@@ -311,6 +311,73 @@ router.post('/pazar/:id/talep', requireActive, (req, res) => {
   res.redirect('/panel/pazar');
 });
 
+// ---------------------------------------------------------------- oylama
+
+router.get('/oylama', requireActive, (req, res) => {
+  const votes = db.prepare("SELECT * FROM votes WHERE status IN ('open','closed') ORDER BY id DESC").all();
+  const myBallots = Object.fromEntries(
+    db.prepare('SELECT vote_id, choice FROM vote_ballots WHERE user_id = ?').all(req.user.id)
+      .map((b) => [b.vote_id, b.choice])
+  );
+  res.render('panel/oylama', {
+    title: 'Oylamalar',
+    results: votes.map((v) => R.voteResult(v.id)),
+    myBallots,
+    myShares: R.userShares(req.user.id),
+    total: R.totalShares(),
+  });
+});
+
+router.post('/oylama/:id', requireActive, (req, res) => {
+  const vote = db.prepare('SELECT * FROM votes WHERE id = ?').get(req.params.id);
+  if (!vote) return res.status(404).render('404', { title: 'Bulunamadı' });
+  if (vote.status !== 'open') {
+    req.session.flash = { type: 'err', text: 'Bu oylama açık değil.' };
+    return res.redirect('/panel/oylama');
+  }
+  if (vote.closes_at && R.today() > vote.closes_at) {
+    req.session.flash = { type: 'err', text: 'Oylama süresi doldu.' };
+    return res.redirect('/panel/oylama');
+  }
+  const shares = R.userShares(req.user.id);
+  if (shares <= 0) {
+    req.session.flash = { type: 'err', text: 'Oy kullanmak için pay sahibi olmalısınız.' };
+    return res.redirect('/panel/oylama');
+  }
+  const choice = ['yes', 'no', 'abstain'].includes(req.body.choice) ? req.body.choice : null;
+  if (!choice) {
+    req.session.flash = { type: 'err', text: 'Geçerli bir seçenek işaretleyin.' };
+    return res.redirect('/panel/oylama');
+  }
+
+  // Oy ağırlığı, oyun kullanıldığı andaki pay adedidir.
+  db.prepare(
+    `INSERT INTO vote_ballots(vote_id, user_id, choice, shares) VALUES(?,?,?,?)
+     ON CONFLICT(vote_id, user_id) DO UPDATE SET choice = excluded.choice,
+        shares = excluded.shares, cast_at = datetime('now')`
+  ).run(vote.id, req.user.id, choice, shares);
+
+  req.session.flash = { type: 'ok', text: `Oyunuz kaydedildi (${R.int(shares)} pay ağırlığında).` };
+  res.redirect('/panel/oylama');
+});
+
+// ---------------------------------------------------------------- belge arşivi
+
+router.get('/belgeler', requireActive, (req, res) => {
+  res.render('panel/belgeler', {
+    title: 'Belge Arşivi',
+    docs: db.prepare('SELECT * FROM documents ORDER BY category, id DESC').all(),
+  });
+});
+
+router.get('/belge/:id', requireActive, (req, res) => {
+  const d = db.prepare('SELECT * FROM documents WHERE id = ?').get(req.params.id);
+  if (!d) return res.status(404).render('404', { title: 'Bulunamadı' });
+  const file = path.join(UPLOAD_DIR, path.basename(d.file_path));
+  if (!fs.existsSync(file)) return res.status(404).render('404', { title: 'Dosya bulunamadı' });
+  res.type(d.file_mime || 'application/octet-stream').sendFile(file);
+});
+
 router.get('/duyurular', requireActive, (req, res) => {
   res.render('panel/duyurular', {
     title: 'Duyurular',

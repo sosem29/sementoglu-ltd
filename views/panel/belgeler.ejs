@@ -1,0 +1,32 @@
+<%- include('../partials/head') %>
+
+<div class="page-head">
+  <div><h1>Belge arşivi</h1>
+    <div class="sub">Ortaklığın resmî belgeleri — imzaladığınız metinler dahil</div></div>
+</div>
+
+<% if (docs.length === 0) { %>
+  <div class="card"><div class="empty">Henüz belge yüklenmemiş.</div></div>
+<% } else { %>
+  <% let lastCat = null; %>
+  <% docs.forEach(function (d, i) { %>
+    <% if (d.category !== lastCat) { lastCat = d.category; %>
+      <% if (i > 0) { %></tbody></table></div></div><% } %>
+      <div class="card">
+        <div class="card-head"><h2><%= d.category %></h2></div>
+        <div class="table-scroll"><table>
+          <thead><tr><th>Belge</th><th>Tarih</th><th class="num">Boyut</th><th></th></tr></thead>
+          <tbody>
+    <% } %>
+    <tr>
+      <td><strong><%= d.title %></strong>
+        <% if (d.note) { %><br><span class="hint"><%= d.note %></span><% } %></td>
+      <td class="mono"><%= fmtDate(d.created_at) %></td>
+      <td class="num"><%= d.file_size ? Math.round(d.file_size / 1024) + ' KB' : '—' %></td>
+      <td><a class="btn sm" href="/panel/belge/<%= d.id %>" target="_blank">Aç</a></td>
+    </tr>
+  <% }) %>
+  </tbody></table></div></div>
+<% } %>
+
+<%- include('../partials/foot') %>

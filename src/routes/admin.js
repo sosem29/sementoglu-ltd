@@ -1,9 +1,12 @@
 'use strict';
 
+const fs = require('node:fs');
+const path = require('node:path');
 const express = require('express');
-const { db, allSettings, setSetting, getNumber, log, DEFAULT_SETTINGS } = require('../db');
+const { db, allSettings, setSetting, getNumber, log, DEFAULT_SETTINGS, UPLOAD_DIR } = require('../db');
 const R = require('../rules');
 const { requireAdmin } = require('../auth');
+const { receiptUpload, documentUpload } = require('../uploads');
 
 const router = express.Router();
 router.use(requireAdmin);
@@ -77,13 +80,15 @@ router.post('/uyeler/:id', (req, res) => {
     const paid = req.body.monthly_salary_paid !== undefined && req.body.monthly_salary_paid !== ''
       ? num(req.body.monthly_salary_paid)
       : (isWorker ? getNumber('min_wage_monthly') : 0);
+    const capMult = String(req.body.prim_cap_multiplier || '').trim();
     db.prepare(
       `UPDATE users SET is_working_partner=?, monthly_salary=?, monthly_salary_paid=?,
-              is_founder=?, role=?, note=? WHERE id=?`
+              prim_cap_multiplier=?, is_founder=?, role=?, note=? WHERE id=?`
     ).run(
       isWorker,
       num(req.body.monthly_salary),
       isWorker ? paid : 0,
+      capMult === '' ? null : num(capMult),
       req.body.is_founder ? 1 : 0,
       req.body.role === 'admin' ? 'admin' : 'member',
       req.body.note ? String(req.body.note).trim() : null,
@@ -302,17 +307,30 @@ router.post('/degerleme', (req, res) => {
 // ---------------------------------------------------------------- kâr dağıtımı
 
 router.get('/dagitim', (req, res) => {
-  const gross = num(req.query.gross);
   const months = parseInt(req.query.months, 10) || 3;
-  const labor = R.workingPartnerLabor(months);
-  const salaries = req.query.salaries !== undefined ? num(req.query.salaries) : labor.paid;
+  const from = req.query.from || '';
+  const to = req.query.to || '';
+
+  // Brüt kâr artık elle yazılmıyor: gelir − gider olarak kayıtlardan geliyor.
+  // Yine de yönetim gerekçesini yazarak elle geçersiz kılabilir (denetim izine düşer).
+  const gp = R.grossProfitFor(from || null, to || null, months);
+  const gross = req.query.gross !== undefined && req.query.gross !== '' ? num(req.query.gross) : gp.gross;
+  const manualOverride = req.query.gross !== undefined && req.query.gross !== '' &&
+    Math.abs(num(req.query.gross) - gp.gross) > 0.5;
+
+  const labor = R.workingPartnerLabor(months, gross);
+  const salaries = req.query.salaries !== undefined && req.query.salaries !== ''
+    ? num(req.query.salaries) : labor.paid;
   const preview = gross > 0 ? R.computeDistribution({ grossProfit: gross, workingPartnerCost: salaries }) : null;
 
   res.render('admin/dagitim', {
     title: 'Kâr Dağıtımı',
     dists: db.prepare('SELECT * FROM distributions ORDER BY id DESC').all(),
     preview,
-    q: { gross, months, salaries, period_label: req.query.period_label || '' },
+    gp,
+    manualOverride,
+    withholdingPct: getNumber('withholding_tax_pct'),
+    q: { gross, months, salaries, from, to, period_label: req.query.period_label || '' },
     partners: R.partners(),
     founders: db.prepare("SELECT * FROM users WHERE is_founder=1 AND status='active'").all(),
     workers: db.prepare("SELECT * FROM users WHERE is_working_partner=1 AND status='active'").all(),
@@ -339,44 +357,60 @@ router.post('/dagitim', (req, res) => {
   }
 
   const months = parseInt(b.months, 10) || 3;
-  const gross = num(b.gross);
-  const labor = R.workingPartnerLabor(months);
+  const gp = R.grossProfitFor(b.from || null, b.to || null, months);
+  const gross = b.gross !== undefined && b.gross !== '' ? num(b.gross) : gp.gross;
+  const labor = R.workingPartnerLabor(months, gross);
   const salaries = b.salaries !== undefined && b.salaries !== '' ? num(b.salaries) : labor.paid;
-  if (gross <= 0) return back(req, res, '/admin/dagitim', 'err', 'Brüt kâr girin.');
+  if (gross <= 0) return back(req, res, '/admin/dagitim', 'err', 'Dönemde dağıtılacak kâr yok.');
 
   const c = R.computeDistribution({ grossProfit: gross, workingPartnerCost: salaries });
   const label = String(b.period_label || '').trim() || `${new Date().getFullYear()} dönemi`;
   const partnerList = R.partners();
   const founders = db.prepare("SELECT * FROM users WHERE is_founder=1 AND status='active'").all();
+  const whPct = getNumber('withholding_tax_pct');
 
   db.transaction(() => {
+    // Stopaj yalnız kâr payı ve intifa payından kesilir; ücret bordro tarafıdır.
+    const taxable = c.toShareholders + c.founderUsufruct;
+    const whTotal = (taxable * whPct) / 100;
+
     const info = db
       .prepare(
         `INSERT INTO distributions(period_label, gross_profit, working_partner_cost, net_profit,
                 legal_reserve, reserve_fund, emergency_fund, founder_usufruct, deferred_labor,
-                distributable, status, note)
-         VALUES(?,?,?,?,?,?,?,?,?,?,'draft',?)`
+                distributable, withholding_tax, withholding_pct, status, note)
+         VALUES(?,?,?,?,?,?,?,?,?,?,?,?,'draft',?)`
       )
       .run(label, c.gross, c.salaries, c.net, c.legalReserve, c.reserveFund, c.emergencyFund,
-        c.founderUsufruct, labor.deferred, c.toShareholders, b.note || null);
+        c.founderUsufruct, labor.deferred, c.toShareholders, whTotal, whPct, b.note || null);
     const did = info.lastInsertRowid;
     const line = db.prepare(
-      'INSERT INTO distribution_lines(distribution_id, user_id, kind, shares, amount) VALUES(?,?,?,?,?)'
+      `INSERT INTO distribution_lines(distribution_id, user_id, kind, shares, amount, withholding, net_amount)
+       VALUES(?,?,?,?,?,?,?)`
     );
+    const taxed = (amt) => {
+      const t = (amt * whPct) / 100;
+      return [t, amt - t];
+    };
 
-    // 1) Çalışan ortak ücretleri — kâr payından önce, gider olarak.
-    //    Erken aşamada fiilen ödenen asgari ücret ile piyasa karşılığı arasındaki
-    //    fark ayrı bir satırda "ertelenmiş emek alacağı" olarak kayda geçer.
+    // 1) Çalışan ortak ücretleri — kâr payından önce, gider olarak. Stopaj kesilmez.
     for (const l of labor.lines) {
-      if (l.paid > 0) line.run(did, l.user.id, 'salary', 0, l.paid);
-      if (l.deferred > 0) line.run(did, l.user.id, 'deferred', 0, l.deferred);
+      const amt = l.total !== undefined ? l.total : l.paid;
+      if (amt > 0) line.run(did, l.user.id, 'salary', 0, amt, 0, amt);
+      if (l.deferred > 0) line.run(did, l.user.id, 'deferred', 0, l.deferred, 0, l.deferred);
     }
     // 2) Kurucu intifa payı — eşik altında hiç doğmaz.
     if (c.founderUsufruct > 0 && founders.length) {
-      for (const f of founders) line.run(did, f.id, 'usufruct', 0, c.founderUsufruct / founders.length);
+      for (const f of founders) {
+        const amt = c.founderUsufruct / founders.length;
+        line.run(did, f.id, 'usufruct', 0, amt, ...taxed(amt));
+      }
     }
-    // 3) Kalan → paylara oranla.
-    for (const p of partnerList) line.run(did, p.id, 'dividend', p.shares, p.shares * c.perShare);
+    // 3) Kalan → paylara oranla, stopaj düşülerek.
+    for (const p of partnerList) {
+      const amt = p.shares * c.perShare;
+      line.run(did, p.id, 'dividend', p.shares, amt, ...taxed(amt));
+    }
   })();
 
   log(req.user.id, 'distribution_created', label);
@@ -390,6 +424,231 @@ router.get('/dagitim/:id', (req, res) => {
     .prepare('SELECT dl.*, u.name FROM distribution_lines dl JOIN users u ON u.id=dl.user_id WHERE dl.distribution_id=? ORDER BY dl.kind, u.name')
     .all(d.id);
   res.render('admin/dagitim_detay', { title: d.period_label, d, lines });
+});
+
+// ---------------------------------------------------------------- giderler
+
+const EXPENSE_CATEGORIES = [
+  'Kira', 'Elektrik', 'Su / Doğalgaz', 'İnternet / Telefon', 'Malzeme / Sarf',
+  'Bakım / Onarım', 'Yedek parça', 'Nakliye / Kargo', 'Muhasebe / Mali müşavir',
+  'Sigorta', 'Yazılım / Lisans', 'Vergi / Harç', 'Banka masrafı', 'Diğer',
+];
+
+router.get('/giderler', (req, res) => {
+  const from = req.query.from || '';
+  const to = req.query.to || '';
+  const where = from || to ? 'WHERE spent_at BETWEEN ? AND ?' : '';
+  const args = from || to ? [from || '0000-01-01', to || '9999-12-31'] : [];
+  res.render('admin/giderler', {
+    title: 'Şirket Giderleri',
+    categories: EXPENSE_CATEGORIES,
+    machines: db.prepare('SELECT * FROM machines ORDER BY name').all(),
+    expenses: db
+      .prepare(`SELECT e.*, m.name AS machine_name FROM expenses e
+                LEFT JOIN machines m ON m.id = e.machine_id ${where}
+                ORDER BY e.spent_at DESC, e.id DESC`)
+      .all(...args),
+    summary: R.expensesFor(from || null, to || null),
+    gp: R.grossProfitFor(from || null, to || null),
+    q: { from, to },
+  });
+});
+
+router.post('/giderler', (req, res) => {
+  receiptUpload.single('receipt')(req, res, (err) => {
+    if (err) return back(req, res, '/admin/giderler', 'err', err.message);
+    const b = req.body;
+
+    if (b.action === 'delete') {
+      const e = db.prepare('SELECT * FROM expenses WHERE id=?').get(b.id);
+      if (e && e.receipt_path) fs.unlink(path.join(UPLOAD_DIR, path.basename(e.receipt_path)), () => {});
+      db.prepare('DELETE FROM expenses WHERE id=?').run(b.id);
+      return back(req, res, '/admin/giderler', 'ok', 'Gider silindi.');
+    }
+    if (b.action === 'toggle_paid') {
+      db.prepare('UPDATE expenses SET paid = 1 - paid WHERE id=?').run(b.id);
+      return back(req, res, '/admin/giderler', 'ok', 'Ödeme durumu güncellendi.');
+    }
+
+    const amount = num(b.amount);
+    if (!String(b.description || '').trim()) return back(req, res, '/admin/giderler', 'err', 'Açıklama zorunlu.');
+    if (amount <= 0) return back(req, res, '/admin/giderler', 'err', 'Tutar girin.');
+
+    db.prepare(
+      `INSERT INTO expenses(category, description, amount, vat, supplier, spent_at, paid,
+              machine_id, receipt_path, receipt_mime, created_by, note)
+       VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`
+    ).run(
+      b.category || 'Diğer',
+      String(b.description).trim(),
+      amount,
+      num(b.vat),
+      b.supplier ? String(b.supplier).trim() : null,
+      b.spent_at || R.today(),
+      b.paid ? 1 : 0,
+      b.machine_id || null,
+      req.file ? path.basename(req.file.path) : null,
+      req.file ? req.file.mimetype : null,
+      req.user.id,
+      b.note || null
+    );
+    log(req.user.id, 'expense_added', `${b.category} · ${R.money(amount)} TL`);
+    back(req, res, '/admin/giderler', 'ok', 'Gider kaydedildi.');
+  });
+});
+
+/** Gider faturası — yalnız yönetim görür. */
+router.get('/gider-fatura/:id', (req, res) => {
+  const e = db.prepare('SELECT * FROM expenses WHERE id = ?').get(req.params.id);
+  if (!e || !e.receipt_path) return res.status(404).render('404', { title: 'Bulunamadı' });
+  const file = path.join(UPLOAD_DIR, path.basename(e.receipt_path));
+  if (!fs.existsSync(file)) return res.status(404).render('404', { title: 'Dosya bulunamadı' });
+  res.type(e.receipt_mime || 'application/octet-stream').sendFile(file);
+});
+
+// ---------------------------------------------------------------- tahsilat
+
+router.get('/tahsilat', (req, res) => {
+  res.render('admin/tahsilat', {
+    title: 'Tahsilat ve Alacaklar',
+    rec: R.receivables(),
+    cash: R.cashPosition(),
+    jobs: db
+      .prepare("SELECT * FROM jobs WHERE status IN ('running','done') AND revenue > 0 ORDER BY id DESC")
+      .all(),
+    payments: db
+      .prepare('SELECT p.*, j.title, j.customer FROM payments p JOIN jobs j ON j.id = p.job_id ORDER BY p.id DESC LIMIT 30')
+      .all(),
+  });
+});
+
+router.post('/tahsilat', (req, res) => {
+  const b = req.body;
+  if (b.action === 'delete') {
+    db.prepare('DELETE FROM payments WHERE id=?').run(b.id);
+    return back(req, res, '/admin/tahsilat', 'ok', 'Tahsilat kaydı silindi.');
+  }
+  if (b.action === 'invoice') {
+    db.prepare('UPDATE jobs SET invoice_no=?, invoiced_at=?, due_days=? WHERE id=?')
+      .run(b.invoice_no || null, b.invoiced_at || R.today(), parseInt(b.due_days, 10) || 30, b.job_id);
+    return back(req, res, '/admin/tahsilat', 'ok', 'Fatura bilgisi kaydedildi.');
+  }
+
+  const job = db.prepare('SELECT * FROM jobs WHERE id=?').get(b.job_id);
+  if (!job) return back(req, res, '/admin/tahsilat', 'err', 'İş bulunamadı.');
+  const amount = num(b.amount);
+  if (amount <= 0) return back(req, res, '/admin/tahsilat', 'err', 'Tutar girin.');
+
+  const c = R.jobCollection(job.id);
+  if (amount > c.outstanding + 0.01)
+    return back(req, res, '/admin/tahsilat', 'err',
+      `Kalan alacak ${R.money(c.outstanding)} TL. Bundan fazla tahsilat girilemez.`);
+
+  db.prepare('INSERT INTO payments(job_id, amount, paid_at, method, note, created_by) VALUES(?,?,?,?,?,?)')
+    .run(job.id, amount, b.paid_at || R.today(), b.method || null, b.note || null, req.user.id);
+  log(req.user.id, 'payment_added', `#${job.id} ${R.money(amount)} TL`);
+  back(req, res, '/admin/tahsilat', 'ok', `${R.money(amount)} TL tahsilat işlendi.`);
+});
+
+// ---------------------------------------------------------------- oylama
+
+router.get('/oylama', (req, res) => {
+  const votes = db.prepare('SELECT * FROM votes ORDER BY id DESC').all();
+  res.render('admin/oylama', {
+    title: 'Ortak Oylaması',
+    votes: votes.map((v) => R.voteResult(v.id)),
+  });
+});
+
+router.post('/oylama', (req, res) => {
+  const b = req.body;
+  if (b.action === 'open') {
+    db.prepare("UPDATE votes SET status='open', opens_at=COALESCE(opens_at, ?) WHERE id=?").run(R.today(), b.id);
+    return back(req, res, '/admin/oylama', 'ok', 'Oylama ortaklara açıldı.');
+  }
+  if (b.action === 'close') {
+    const r = R.voteResult(b.id);
+    const result = !r.quorumMet ? 'Nisap sağlanmadı' : r.passed ? 'KABUL' : 'RED';
+    db.prepare("UPDATE votes SET status='closed', closes_at=?, result=? WHERE id=?").run(R.today(), result, b.id);
+    log(req.user.id, 'vote_closed', `#${b.id} → ${result}`);
+    return back(req, res, '/admin/oylama', 'ok', `Oylama kapatıldı: ${result}`);
+  }
+  if (b.action === 'delete') {
+    db.prepare('DELETE FROM vote_ballots WHERE vote_id=?').run(b.id);
+    db.prepare('DELETE FROM votes WHERE id=?').run(b.id);
+    return back(req, res, '/admin/oylama', 'ok', 'Oylama silindi.');
+  }
+
+  const title = String(b.title || '').trim();
+  const body = String(b.body || '').trim();
+  if (!title || !body) return back(req, res, '/admin/oylama', 'err', 'Başlık ve gündem metni zorunlu.');
+  db.prepare(
+    'INSERT INTO votes(title, body, quorum_pct, pass_pct, closes_at, created_by) VALUES(?,?,?,?,?,?)'
+  ).run(title, body, num(b.quorum_pct) || 50, num(b.pass_pct) || 50, b.closes_at || null, req.user.id);
+  log(req.user.id, 'vote_created', title);
+  back(req, res, '/admin/oylama', 'ok', 'Gündem oluşturuldu. "Aç" dediğinizde ortaklar oy kullanabilir.');
+});
+
+// ---------------------------------------------------------------- fiyatlama
+
+router.get('/fiyatlama', (req, res) => {
+  const q = req.query;
+  const has = q.hours !== undefined && q.hours !== '';
+  res.render('admin/fiyatlama', {
+    title: 'Fiyatlama Yardımcısı',
+    machines: db.prepare("SELECT * FROM machines WHERE status IN ('active','idle') ORDER BY name").all(),
+    quote: has
+      ? R.priceQuote({
+          hours: num(q.hours),
+          machineId: q.machine_id || null,
+          materialCost: num(q.material),
+          powerKw: num(q.power),
+          marginPct: q.margin,
+        })
+      : null,
+    q: {
+      hours: q.hours || '', machine_id: q.machine_id || '',
+      material: q.material || '', power: q.power || '', margin: q.margin || '',
+    },
+  });
+});
+
+// ---------------------------------------------------------------- belge arşivi
+
+const DOC_CATEGORIES = [
+  'Ortaklar sözleşmesi', 'Esas sözleşme', 'Yönetim kurulu kararı', 'Genel kurul tutanağı',
+  'Eksper / değerleme raporu', 'Sigorta poliçesi', 'Kira sözleşmesi', 'Mali tablo', 'Diğer',
+];
+
+router.get('/belgeler', (req, res) => {
+  res.render('admin/belgeler', {
+    title: 'Belge Arşivi',
+    categories: DOC_CATEGORIES,
+    docs: db
+      .prepare('SELECT d.*, u.name AS uploader FROM documents d LEFT JOIN users u ON u.id = d.uploaded_by ORDER BY d.id DESC')
+      .all(),
+  });
+});
+
+router.post('/belgeler', (req, res) => {
+  documentUpload.single('file')(req, res, (err) => {
+    if (err) return back(req, res, '/admin/belgeler', 'err', err.message);
+    if (req.body.action === 'delete') {
+      const d = db.prepare('SELECT * FROM documents WHERE id=?').get(req.body.id);
+      if (d) fs.unlink(path.join(UPLOAD_DIR, path.basename(d.file_path)), () => {});
+      db.prepare('DELETE FROM documents WHERE id=?').run(req.body.id);
+      return back(req, res, '/admin/belgeler', 'ok', 'Belge silindi.');
+    }
+    const title = String(req.body.title || '').trim();
+    if (!title) return back(req, res, '/admin/belgeler', 'err', 'Belge adı zorunlu.');
+    if (!req.file) return back(req, res, '/admin/belgeler', 'err', 'Dosya seçin.');
+    db.prepare(
+      'INSERT INTO documents(title, category, file_path, file_mime, file_size, uploaded_by, note) VALUES(?,?,?,?,?,?,?)'
+    ).run(title, req.body.category || 'Diğer', path.basename(req.file.path),
+      req.file.mimetype, req.file.size, req.user.id, req.body.note || null);
+    log(req.user.id, 'document_added', title);
+    back(req, res, '/admin/belgeler', 'ok', 'Belge arşive eklendi ve ortaklara açıldı.');
+  });
 });
 
 // ---------------------------------------------------------------- ertelenmiş emek alacağı

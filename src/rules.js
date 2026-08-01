@@ -569,20 +569,104 @@ function computeDistribution({ grossProfit, workingPartnerCost, overrides = {} }
 }
 
 /**
- * Çalışan ortakların dönemlik ücreti.
+ * Çalışan ortakların dönemlik ücreti — mahsuplu prim usulü.
  *
- * Hedef sermayeye ulaşılana kadar asgari ücretle ve SİGORTALI çalışırlar;
- * piyasa karşılığı ile fiilen ödenen arasındaki fark "ertelenmiş emek alacağı"
- * olarak her dönem kayda geçer. Tamamen ücretsiz çalıştırma bilinçli olarak
- * tercih edilmedi: iş mahkemesi peşin ücret feragatini geçersiz sayabilir ve
- * sigortasız çalıştırmanın SGK yaptırımı bütün ortaklara yansır.
+ *   Ödenen = max( taban , min( prim payı , kişiye özel tavan ) )
+ *
+ * Taban kanunen zorunludur: İş Kanunu m.39 gereği işçi statüsündeki kişiye
+ * asgari ücretin altında ödeme yapılamaz ve peşin feragat geçersizdir.
+ * Prim tabanın altında kalırsa şirket tabana tamamlar; üstüne çıkarsa prim ödenir.
+ *
+ * Prim havuzu CİRODAN DEĞİL BRÜT KÂRDAN hesaplanır — yüksek cirolu ama düşük
+ * marjlı bir işte prim, şirketin kazanmadığı paradan ödenmesin diye.
+ *
+ * Tavan kanuni bir zorunluluk değil, tasarım tercihidir: prim kâr şelalesinden
+ * ÖNCE düşen bir giderdir, sınırsız olursa iyi bir çeyrekte yatıran ortağın
+ * kâr payını eritir. Tavan katsayısı kişi bazında ayarlanabilir (kalifiye farkı).
  */
-function workingPartnerLabor(months = 3) {
-  const ph = phase();
+function workingPartnerLabor(months = 3, grossProfit = 0) {
+  const model = getSetting('compensation_model') || 'prim';
   const workers = db
     .prepare("SELECT * FROM users WHERE status='active' AND is_working_partner=1")
     .all();
 
+  if (model !== 'prim') return legacySalaryLabor(months, workers);
+
+  const poolPct = getNumber('prim_pool_pct');
+  const defaultCapMult = getNumber('prim_cap_multiplier') || 3;
+  const gross = Math.max(0, Number(grossProfit) || 0);
+  const pool = (gross * poolPct) / 100;
+  const share = workers.length > 0 ? pool / workers.length : 0;
+
+  let paid = 0;
+  let primPaid = 0;
+  let topUp = 0;
+  let cappedAway = 0;
+
+  const lines = workers.map((w) => {
+    const floor = (Number(w.monthly_salary_paid) || getNumber('min_wage_monthly')) * months;
+    const capMult = Number(w.prim_cap_multiplier) > 0 ? Number(w.prim_cap_multiplier) : defaultCapMult;
+    const cap = floor * capMult;
+    const primRaw = share;
+    const prim = Math.min(primRaw, cap);
+    const total = Math.max(floor, prim);
+
+    paid += total;
+    primPaid += Math.max(0, total - floor);
+    topUp += Math.max(0, floor - prim);
+    cappedAway += Math.max(0, primRaw - cap);
+
+    return {
+      user: w,
+      floor,
+      capMult,
+      cap,
+      primRaw,
+      prim,
+      total,
+      topUp: Math.max(0, floor - prim),
+      capped: primRaw > cap,
+      // Prim usulünde "hak edilen piyasa ücreti" diye bir karşılaştırma yok,
+      // dolayısıyla ertelenmiş alacak da doğmaz.
+      deferred: 0,
+    };
+  });
+
+  const floorTotal = lines.reduce((a, l) => a + l.floor, 0);
+  // Prim, tabanı ancak brüt kâr bu seviyeyi aştığında geçer. Küçük ölçekte bu
+  // eşik çok yüksek kalabilir; o durumda prim fiilen hiç ödenmez ve model
+  // sabit asgari ücretten farksız çalışır. Yönetim bunu görmeli.
+  const highestFloor = lines.length ? Math.max(...lines.map((l) => l.floor)) : 0;
+  const primBreakeven = poolPct > 0 && workers.length > 0
+    ? (highestFloor * workers.length * 100) / poolPct
+    : null;
+
+  return {
+    model: 'prim',
+    months,
+    paid,
+    deferred: 0,
+    lines,
+    pool,
+    poolPct,
+    share,
+    primPaid,
+    topUp,
+    cappedAway,
+    floorTotal,
+    primBreakeven,
+    primActive: primPaid > 0,
+    workerCount: workers.length,
+    // Taban ücret kanunen ödenmek zorundadır; brüt kârı aşıyorsa şirket
+    // bordrodan zarar ediyor demektir. Yönetim bunu görmeli.
+    floorExceedsProfit: floorTotal > gross,
+    coverageRatio: floorTotal > 0 ? gross / floorTotal : null,
+  };
+}
+
+/** Eski maaş modeli — ayarlardan seçilirse kullanılır (ertelenmiş alacak doğurur). */
+function legacySalaryLabor(months, workers) {
+  const ph = phase();
   let paid = 0;
   let deferred = 0;
   const lines = workers.map((w) => {
@@ -596,11 +680,11 @@ function workingPartnerLabor(months = 3) {
       user: w,
       market: market * months,
       paid: monthlyPaid * months,
+      total: monthlyPaid * months,
       deferred: monthlyDeferred * months,
     };
   });
-
-  return { paid, deferred, lines, months, marketSalaryActive: ph.marketSalaryActive };
+  return { model: 'salary', months, paid, deferred, lines, marketSalaryActive: ph.marketSalaryActive };
 }
 
 /** Geriye dönük tüm dönemlerde biriken, henüz ödenmemiş emek alacağı. */
@@ -673,6 +757,250 @@ function deferredToSharesPreview(amount, unitPrice = unitValue()) {
 /** Geriye dönük uyumluluk: nakit çıkan ücret gideri. */
 function workingPartnerCostFor(months = 3) {
   return workingPartnerLabor(months).paid;
+}
+
+// ---------------------------------------------------------------- gelir, gider, kasa
+
+/** Dönem aralığı: verilmezse tüm zamanlar. */
+function periodClause(from, to) {
+  const f = from || '0000-01-01';
+  const t = to || '9999-12-31';
+  return { f, t };
+}
+
+/**
+ * Dönem geliri = tamamlanan ve devam eden işlerin cirosu.
+ * Tahsil edilip edilmediğinden bağımsızdır — kâr tahakkuk esasına göre hesaplanır.
+ */
+function revenueFor(from, to) {
+  const { f, t } = periodClause(from, to);
+  const r = db
+    .prepare(
+      `SELECT COALESCE(SUM(revenue),0) AS n FROM jobs
+        WHERE status IN ('running','done')
+          AND COALESCE(finished_at, started_at, created_at) BETWEEN ? AND ?`
+    )
+    .get(f, t);
+  return Number(r.n) || 0;
+}
+
+/** Dönem gideri: iş maliyetleri + kayıtlı şirket giderleri (KDV hariç). */
+function expensesFor(from, to) {
+  const { f, t } = periodClause(from, to);
+  const jobCost = db
+    .prepare(
+      `SELECT COALESCE(SUM(cost),0) AS n FROM jobs
+        WHERE status IN ('running','done')
+          AND COALESCE(finished_at, started_at, created_at) BETWEEN ? AND ?`
+    )
+    .get(f, t);
+  const overhead = db
+    .prepare('SELECT COALESCE(SUM(amount),0) AS n FROM expenses WHERE spent_at BETWEEN ? AND ?')
+    .get(f, t);
+  const byCategory = db
+    .prepare(
+      `SELECT category, COALESCE(SUM(amount),0) AS total, COUNT(*) AS adet
+         FROM expenses WHERE spent_at BETWEEN ? AND ?
+        GROUP BY category ORDER BY total DESC`
+    )
+    .all(f, t);
+  return {
+    jobCost: Number(jobCost.n) || 0,
+    overhead: Number(overhead.n) || 0,
+    total: (Number(jobCost.n) || 0) + (Number(overhead.n) || 0),
+    byCategory,
+  };
+}
+
+/**
+ * Brüt kâr = dönem geliri − dönem gideri.
+ * Artık elle yazılmıyor, kayıtlardan hesaplanıyor — sistemin tek kör noktası buydu.
+ * Çalışan ortak ücreti bu rakamın İÇİNDE DEĞİLDİR; şelalede ayrıca düşülür.
+ */
+function grossProfitFor(from, to, defaultMonths = 0) {
+  // Tarih verilmezse son `defaultMonths` ay alınır. Aksi hâlde tüm zamanların
+  // kârı dönemlik ücretle karşılaştırılır ve sonuç yanıltıcı olur.
+  let f = from;
+  let t = to;
+  if (!f && !t && defaultMonths > 0) {
+    t = today();
+    f = iso(addMonths(t, -defaultMonths));
+  }
+  const revenue = revenueFor(f, t);
+  const exp = expensesFor(f, t);
+  return {
+    revenue,
+    expenses: exp,
+    gross: revenue - exp.total,
+    from: f || null,
+    to: t || null,
+    autoRange: !from && !to && defaultMonths > 0,
+  };
+}
+
+/** Bir işin tahsilat durumu. */
+function jobCollection(jobId) {
+  const job = db.prepare('SELECT * FROM jobs WHERE id = ?').get(jobId);
+  if (!job) return null;
+  const r = db.prepare('SELECT COALESCE(SUM(amount),0) AS n FROM payments WHERE job_id = ?').get(jobId);
+  const collected = Number(r.n) || 0;
+  const outstanding = Math.max(0, (Number(job.revenue) || 0) - collected);
+  const due = job.invoiced_at ? iso(addMonths(job.invoiced_at, 0)) : null;
+  let dueDate = null;
+  if (job.invoiced_at) {
+    const d = toDate(job.invoiced_at);
+    d.setUTCDate(d.getUTCDate() + (Number(job.due_days) || 30));
+    dueDate = iso(d);
+  }
+  const overdueDays = dueDate && outstanding > 0
+    ? Math.max(0, Math.floor((toDate(today()) - toDate(dueDate)) / 86400000))
+    : 0;
+  return { job, collected, outstanding, dueDate, overdueDays, due };
+}
+
+/** Alacak yaşlandırma: kim ne kadar geciktirdi. */
+function receivables() {
+  const jobs = db
+    .prepare("SELECT * FROM jobs WHERE status IN ('running','done') AND revenue > 0 ORDER BY invoiced_at, id")
+    .all();
+  const rows = [];
+  const buckets = { current: 0, d30: 0, d60: 0, d90: 0, d90plus: 0 };
+  let totalOutstanding = 0;
+  let totalCollected = 0;
+
+  for (const j of jobs) {
+    const c = jobCollection(j.id);
+    totalCollected += c.collected;
+    if (c.outstanding <= 0) continue;
+    totalOutstanding += c.outstanding;
+    const d = c.overdueDays;
+    if (d <= 0) buckets.current += c.outstanding;
+    else if (d <= 30) buckets.d30 += c.outstanding;
+    else if (d <= 60) buckets.d60 += c.outstanding;
+    else if (d <= 90) buckets.d90 += c.outstanding;
+    else buckets.d90plus += c.outstanding;
+    rows.push({ ...c, customer: j.customer, title: j.title, revenue: j.revenue });
+  }
+  rows.sort((a, b) => b.overdueDays - a.overdueDays || b.outstanding - a.outstanding);
+  return { rows, buckets, totalOutstanding, totalCollected };
+}
+
+/**
+ * Kasa / banka bakiyesi.
+ *   Giren  = onaylı sermaye dekontları + iş tahsilatları + devirden şirkete kalan
+ *   Çıkan  = ödenmiş giderler + ödenmiş kâr dağıtımları + nakit emek ödemeleri
+ * Muhasebe defteri değil, ortağın "şirkette şu an ne kadar para var" sorusunun cevabı.
+ */
+function cashPosition() {
+  const q = (sql, ...args) => Number(db.prepare(sql).get(...args).n) || 0;
+  const capital = q("SELECT COALESCE(SUM(amount),0) AS n FROM deposits WHERE status='approved'");
+  const collected = q('SELECT COALESCE(SUM(amount),0) AS n FROM payments');
+  const transferIn = q('SELECT COALESCE(SUM(company_amount),0) AS n FROM transfers WHERE status=\'completed\'');
+  const expensesPaid = q('SELECT COALESCE(SUM(amount + vat),0) AS n FROM expenses WHERE paid=1');
+  const jobCosts = q("SELECT COALESCE(SUM(cost),0) AS n FROM jobs WHERE status IN ('running','done')");
+  const distributed = q(
+    `SELECT COALESCE(SUM(distributable + founder_usufruct),0) AS n FROM distributions WHERE status='paid'`
+  );
+  const deferredCash = q("SELECT COALESCE(SUM(amount),0) AS n FROM deferred_settlements WHERE method='cash'");
+  const salaries = q(
+    "SELECT COALESCE(SUM(working_partner_cost),0) AS n FROM distributions WHERE status IN ('approved','paid')"
+  );
+
+  const inflow = capital + collected + transferIn;
+  const outflow = expensesPaid + jobCosts + distributed + deferredCash + salaries;
+  return {
+    capital, collected, transferIn, inflow,
+    expensesPaid, jobCosts, distributed, deferredCash, salaries, outflow,
+    balance: inflow - outflow,
+  };
+}
+
+// ---------------------------------------------------------------- stopaj
+
+/** Kâr payı stopajı. Oran mevzuatla değişir; ayardan gelir. */
+function withholding(amount) {
+  const pct = getNumber('withholding_tax_pct');
+  const gross = Number(amount) || 0;
+  const tax = (gross * pct) / 100;
+  return { pct, gross, tax, net: gross - tax };
+}
+
+// ---------------------------------------------------------------- fiyatlama
+
+/**
+ * Saat maliyeti ve teklif fiyatı. Yanlış fiyatlama küçük atölyelerin
+ * bir numaralı batma sebebi — göz kararı yerine kalem kalem hesap.
+ */
+function priceQuote({ hours, machineId, materialCost = 0, powerKw = 0, marginPct }) {
+  const h = Math.max(0, Number(hours) || 0);
+  const machine = machineId ? db.prepare('SELECT * FROM machines WHERE id = ?').get(machineId) : null;
+
+  // Amortisman: alım bedeli / (kapasite saati × 60 ay) — 5 yıllık faydalı ömür varsayımı
+  const monthlyCapacity = machine ? Number(machine.capacity_hours_month) || 0 : 0;
+  const lifetimeHours = monthlyCapacity * 60;
+  const depreciationPerHour = machine && lifetimeHours > 0
+    ? (Number(machine.purchase_price) || 0) / lifetimeHours
+    : 0;
+
+  const electricityPerHour = (Number(powerKw) || 0) * getNumber('price_electricity_kwh');
+  const laborPerHour = getNumber('price_labor_hour');
+  const overheadPerHour = getNumber('price_overhead_hour');
+
+  const perHour = depreciationPerHour + electricityPerHour + laborPerHour + overheadPerHour;
+  const timeCost = perHour * h;
+  const material = Number(materialCost) || 0;
+  const cost = timeCost + material;
+
+  const margin = marginPct !== undefined && marginPct !== '' && marginPct !== null
+    ? Number(marginPct)
+    : getNumber('price_target_margin_pct');
+  // Marj, satış fiyatı üzerinden: fiyat = maliyet / (1 − marj)
+  const price = margin < 100 ? cost / (1 - margin / 100) : cost;
+
+  return {
+    hours: h,
+    machine,
+    depreciationPerHour,
+    electricityPerHour,
+    laborPerHour,
+    overheadPerHour,
+    perHour,
+    timeCost,
+    material,
+    cost,
+    margin,
+    price,
+    profit: price - cost,
+  };
+}
+
+// ---------------------------------------------------------------- oylama
+
+/** Bir oylamanın sonucu — oy ağırlığı pay adedine göre. */
+function voteResult(voteId) {
+  const vote = db.prepare('SELECT * FROM votes WHERE id = ?').get(voteId);
+  if (!vote) return null;
+  const ballots = db
+    .prepare('SELECT b.*, u.name FROM vote_ballots b JOIN users u ON u.id = b.user_id WHERE b.vote_id = ? ORDER BY b.id')
+    .all(voteId);
+  const total = totalShares();
+  const sum = (c) => ballots.filter((b) => b.choice === c).reduce((a, b) => a + (Number(b.shares) || 0), 0);
+  const yes = sum('yes');
+  const no = sum('no');
+  const abstain = sum('abstain');
+  const cast = yes + no + abstain;
+  const turnoutPct = total > 0 ? (cast / total) * 100 : 0;
+  const decisive = yes + no;
+  const yesPct = decisive > 0 ? (yes / decisive) * 100 : 0;
+  const quorumMet = turnoutPct >= (Number(vote.quorum_pct) || 0);
+  const passed = quorumMet && yesPct >= (Number(vote.pass_pct) || 50);
+  return {
+    vote, ballots, total, yes, no, abstain, cast,
+    turnoutPct, yesPct, quorumMet, passed,
+    yesPctOfTotal: total > 0 ? (yes / total) * 100 : 0,
+    noPctOfTotal: total > 0 ? (no / total) * 100 : 0,
+    abstainPctOfTotal: total > 0 ? (abstain / total) * 100 : 0,
+  };
 }
 
 // ---------------------------------------------------------------- makine & iş
@@ -817,6 +1145,15 @@ module.exports = {
   accumulatedDeferredLabor,
   deferredLaborLedger,
   deferredToSharesPreview,
+  revenueFor,
+  expensesFor,
+  grossProfitFor,
+  jobCollection,
+  receivables,
+  cashPosition,
+  withholding,
+  priceQuote,
+  voteResult,
   windowsForYear,
   upcomingWindows,
   currentWindow,

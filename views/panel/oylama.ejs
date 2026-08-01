@@ -1,0 +1,100 @@
+<%- include('../partials/head') %>
+
+<div class="page-head">
+  <div><h1>Oylamalar</h1>
+    <div class="sub">Oyunuzun ağırlığı payınız kadar: <strong><%= int(myShares) %> pay</strong>
+      (toplamın %<%= total > 0 ? ((myShares / total) * 100).toFixed(2) : '0.00' %>'i)</div></div>
+</div>
+
+<% if (myShares === 0) { %>
+  <div class="alert warn">Oy kullanmak için pay sahibi olmanız gerekiyor.</div>
+<% } %>
+
+<% if (results.length === 0) { %>
+  <div class="card"><div class="empty">Şu anda oylanacak bir gündem yok.</div></div>
+<% } %>
+
+<% results.forEach(function (r) { const v = r.vote; const mine = myBallots[v.id]; %>
+<div class="card">
+  <div class="card-head">
+    <h2><%= v.title %></h2>
+    <div class="spacer"></div>
+    <span class="badge <%= v.status === 'open' ? 'ok' : '' %>">
+      <%= v.status === 'open' ? 'Oylama açık' : 'Kapandı' %></span>
+    <% if (v.result) { %>
+      <span class="badge <%= v.result === 'KABUL' ? 'ok' : 'err' %>"><%= v.result %></span>
+    <% } %>
+  </div>
+
+  <p style="white-space:pre-wrap"><%= v.body %></p>
+
+  <% if (v.closes_at) { %>
+    <p class="hint">Son oy tarihi: <strong><%= fmtDate(v.closes_at) %></strong></p>
+  <% } %>
+
+  <% if (v.status === 'open') { %>
+    <% if (mine) { %>
+      <div class="alert ok">
+        Oyunuz kaydedildi: <strong>
+          <%= mine === 'yes' ? 'Evet' : mine === 'no' ? 'Hayır' : 'Çekimser' %></strong>
+        (<%= int(myShares) %> pay ağırlığında). Oylama kapanana kadar değiştirebilirsiniz.
+      </div>
+    <% } %>
+    <% if (myShares > 0) { %>
+    <form method="post" action="/panel/oylama/<%= v.id %>">
+      <div class="btn-row">
+        <button class="btn <%= mine === 'yes' ? 'ok' : '' %>" type="submit" name="choice" value="yes">Evet</button>
+        <button class="btn <%= mine === 'no' ? 'danger' : '' %>" type="submit" name="choice" value="no">Hayır</button>
+        <button class="btn <%= mine === 'abstain' ? 'primary' : '' %>" type="submit" name="choice" value="abstain">Çekimser</button>
+      </div>
+    </form>
+    <% } %>
+  <% } %>
+
+  <div class="table-scroll" style="margin-top:1rem"><table>
+    <thead><tr><th>Evet</th><th>Hayır</th><th>Çekimser</th><th>Katılım</th><th>Sonuç</th></tr></thead>
+    <tbody><tr>
+      <td class="num"><%= int(r.yes) %> pay</td>
+      <td class="num"><%= int(r.no) %> pay</td>
+      <td class="num"><%= int(r.abstain) %> pay</td>
+      <td class="num"><%= r.turnoutPct.toFixed(1) %>%<br>
+        <span class="hint">nisap %<%= v.quorum_pct %> <%= r.quorumMet ? '✓' : '✕' %></span></td>
+      <td><span class="badge <%= r.passed ? 'ok' : 'err' %>"><%= r.passed ? 'Kabul yönünde' : 'Red yönünde' %></span><br>
+        <span class="hint">evet oranı %<%= r.yesPct.toFixed(1) %>, eşik %<%= v.pass_pct %></span></td>
+    </tr></tbody>
+  </table></div>
+
+  <div class="fall-bar" style="margin-top:.8rem" aria-hidden="true">
+    <% const t = r.total || 1; %>
+    <span style="width:<%= (r.yes / t * 100).toFixed(1) %>%;background:var(--ok)"></span>
+    <span style="width:<%= (r.no / t * 100).toFixed(1) %>%;background:var(--err)"></span>
+    <span style="width:<%= (r.abstain / t * 100).toFixed(1) %>%;background:var(--muted)"></span>
+  </div>
+  <div class="fall-key">
+    <span><i style="background:var(--ok)"></i>Evet</span>
+    <span><i style="background:var(--err)"></i>Hayır</span>
+    <span><i style="background:var(--muted)"></i>Çekimser</span>
+    <span><i style="background:var(--border)"></i>Oy kullanmayan</span>
+  </div>
+
+  <details class="inline" style="margin-top:.9rem">
+    <summary>Kim ne oy verdi (<%= r.ballots.length %> ortak)</summary>
+    <div class="table-scroll"><table>
+      <thead><tr><th>Ortak</th><th>Oy</th><th class="num">Ağırlık</th></tr></thead>
+      <tbody>
+        <% r.ballots.forEach(function (b) { %>
+        <tr>
+          <td><%= b.name %><%= b.user_id === user.id ? ' (siz)' : '' %></td>
+          <td><span class="badge <%= b.choice === 'yes' ? 'ok' : b.choice === 'no' ? 'err' : '' %>">
+            <%= b.choice === 'yes' ? 'Evet' : b.choice === 'no' ? 'Hayır' : 'Çekimser' %></span></td>
+          <td class="num"><%= int(b.shares) %> pay</td>
+        </tr>
+        <% }) %>
+      </tbody>
+    </table></div>
+    <p class="hint" style="margin-top:.5rem">Oylar açıktır — ortaklık kararlarında gizli oy uygulanmaz.</p>
+  </details>
+</div>
+<% }) %>
+
+<%- include('../partials/foot') %>

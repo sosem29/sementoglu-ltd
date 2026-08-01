@@ -1,0 +1,59 @@
+<%- include('../partials/head') %>
+
+<div class="page-head">
+  <div><h1>Belge arşivi</h1>
+    <div class="sub">Buraya yüklenen her belge <strong>bütün ortaklara açıktır</strong></div></div>
+</div>
+
+<div class="alert warn">
+  Kişisel veri içeren belgeleri (kimlik fotokopisi, özlük dosyası, banka ekstresi) buraya yüklemeyin —
+  arşiv tüm ortaklara açık. Ortaklığı ilgilendiren resmî belgeler için kullanın.
+</div>
+
+<div class="card">
+  <div class="card-head"><h2>Belge yükle</h2></div>
+  <form method="post" action="/admin/belgeler" enctype="multipart/form-data">
+    <div class="row">
+      <div class="field"><label>Belge adı</label>
+        <input type="text" name="title" required placeholder="Örn. Ortaklar Sözleşmesi — imzalı nüsha"></div>
+      <div class="field"><label>Kategori</label>
+        <select name="category">
+          <% categories.forEach(function (c) { %><option value="<%= c %>"><%= c %></option><% }) %>
+        </select></div>
+    </div>
+    <div class="field"><label>Dosya</label>
+      <input type="file" name="file" required>
+      <div class="help">PDF, resim, Word veya Excel · en fazla 20 MB</div></div>
+    <div class="field"><label>Not</label><input type="text" name="note" placeholder="Tarih, karar no, kısa açıklama"></div>
+    <button class="btn primary" type="submit">Arşive ekle</button>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-head"><h2>Arşiv</h2><div class="spacer"></div>
+    <span class="badge"><%= docs.length %> belge</span></div>
+  <% if (docs.length === 0) { %>
+    <div class="empty">Henüz belge yok.</div>
+  <% } else { %>
+  <div class="table-scroll"><table>
+    <thead><tr><th>Belge</th><th>Kategori</th><th>Yükleyen</th><th>Tarih</th><th class="num">Boyut</th><th></th></tr></thead>
+    <tbody>
+      <% docs.forEach(function (d) { %>
+      <tr>
+        <td><strong><a href="/panel/belge/<%= d.id %>" target="_blank"><%= d.title %></a></strong>
+          <% if (d.note) { %><br><span class="hint"><%= d.note %></span><% } %></td>
+        <td><span class="badge"><%= d.category %></span></td>
+        <td><%= d.uploader || '—' %></td>
+        <td class="mono"><%= fmtDate(d.created_at) %></td>
+        <td class="num"><%= d.file_size ? Math.round(d.file_size / 1024) + ' KB' : '—' %></td>
+        <td><form method="post" action="/admin/belgeler" data-confirm="Belge silinecek. Emin misiniz?">
+          <input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<%= d.id %>">
+          <button class="btn sm danger" type="submit">Sil</button></form></td>
+      </tr>
+      <% }) %>
+    </tbody>
+  </table></div>
+  <% } %>
+</div>
+
+<%- include('../partials/foot') %>

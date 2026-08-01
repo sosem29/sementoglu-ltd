@@ -59,6 +59,8 @@ app.use((err, req, res, next) => {
 });
 
 if (require.main === module) {
+  // Veritabanı tek dosya — açılışta ve günde bir yedek al.
+  if (process.env.BACKUP !== 'off') require('./src/backup').schedule(24);
   app.listen(PORT, () => {
     console.log(`\n  Ortaklık Takip Platformu → http://localhost:${PORT}\n`);
   });

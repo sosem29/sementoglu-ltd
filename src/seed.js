@@ -24,6 +24,7 @@ const daysFromNow = (n) => {
 function reset() {
   for (const t of [
     'distribution_lines', 'distributions', 'transfers', 'share_ledger', 'deposits',
+    'vote_ballots', 'votes', 'documents', 'payments', 'expenses', 'deferred_settlements',
     'jobs', 'machines', 'valuations', 'announcements', 'audit_log', 'users', 'windows',
   ]) {
     db.prepare(`DELETE FROM ${t}`).run();
@@ -35,7 +36,7 @@ function reset() {
 }
 
 const PEOPLE = [
-  { name: 'Sabri Sementoğlu', email: 'admin@demo.local', role: 'admin', founder: 1, worker: 1, salary: 45000, amount: 50000, joined: 30 },
+  { name: 'Sabri Sementoğlu', email: 'admin@demo.local', role: 'admin', founder: 1, worker: 1, salary: 45000, base: 15000, amount: 50000, joined: 30 },
   { name: 'Ayşe Korkmaz',     email: 'ayse@demo.local',   worker: 1, salary: 38000, amount: 50000, joined: 30 },
   { name: 'Mehmet Aydın',     email: 'mehmet@demo.local', amount: 50000, joined: 30 },
   { name: 'Elif Şahin',       email: 'elif@demo.local',   amount: 50000, joined: 29 },
@@ -76,13 +77,13 @@ const MACHINES = [
 ];
 
 const JOBS = [
-  { machine: 1, title: 'Kalıp öncesi numune (ABS, 60 adet)', customer: 'Otomotiv Yan Sanayi',  status: 'running', hours_planned: 150, hours_done: 58, revenue: 62000, cost: 24000, due: daysFromNow(9) },
-  { machine: 1, title: 'Yedek parça üretimi (naylon)',       customer: 'Makine İmalat Ltd.',   status: 'running', hours_planned: 110, hours_done: 30, revenue: 44000, cost: 17000, due: daysFromNow(17) },
+  { machine: 1, title: 'Kalıp öncesi numune (ABS, 60 adet)', customer: 'Otomotiv Yan Sanayi',  status: 'running', hours_planned: 150, hours_done: 58, revenue: 128000, cost: 34000, due: daysFromNow(9) },
+  { machine: 1, title: 'Yedek parça üretimi (naylon)',       customer: 'Makine İmalat Ltd.',   status: 'running', hours_planned: 110, hours_done: 30, revenue: 94000, cost: 24000, due: daysFromNow(17) },
   { machine: 1, title: 'Mimari maket seti',                  customer: 'Mimarlık Ofisi',       status: 'queued',  hours_planned: 70,  hours_done: 0,  revenue: 26000, cost: 9000,  due: daysFromNow(26) },
-  { machine: 2, title: 'Aparat ve fikstür üretimi',          customer: 'Beyaz Eşya Tedarikçisi', status: 'running', hours_planned: 140, hours_done: 42, revenue: 58000, cost: 22000, due: daysFromNow(6) },
+  { machine: 2, title: 'Aparat ve fikstür üretimi',          customer: 'Beyaz Eşya Tedarikçisi', status: 'running', hours_planned: 140, hours_done: 42, revenue: 116000, cost: 30000, due: daysFromNow(6) },
   { machine: 2, title: 'Tanıtım ürünü (200 adet)',           customer: 'Reklam Ajansı',        status: 'queued',  hours_planned: 95,  hours_done: 0,  revenue: 31000, cost: 11000, due: daysFromNow(21) },
-  { machine: 2, title: 'Seri aparat üretimi — Şubat',        customer: 'Beyaz Eşya Tedarikçisi', status: 'done',  hours_planned: 180, hours_done: 180, revenue: 76000, cost: 29000, due: monthsAgo(1) },
-  { machine: 3, title: 'Diş modeli / yüksek çözünürlük',     customer: 'Medikal Laboratuvar',  status: 'done',    hours_planned: 90,  hours_done: 90, revenue: 38000, cost: 13000, due: monthsAgo(2) },
+  { machine: 2, title: 'Seri aparat üretimi — Şubat',        customer: 'Beyaz Eşya Tedarikçisi', status: 'done',  hours_planned: 180, hours_done: 180, revenue: 152000, cost: 42000, due: monthsAgo(1) },
+  { machine: 3, title: 'Diş modeli / yüksek çözünürlük',     customer: 'Medikal Laboratuvar',  status: 'done',    hours_planned: 90,  hours_done: 90, revenue: 52000, cost: 15000, due: monthsAgo(2) },
   { machine: 1, title: 'Prototip gövde (PETG)',              customer: 'Elektronik Girişim',   status: 'done',    hours_planned: 60,  hours_done: 60, revenue: 21000, cost: 7000,  due: monthsAgo(3) },
 ];
 
@@ -131,7 +132,7 @@ function run() {
       p.pending ? 'pending' : 'active',
       p.worker || 0,
       p.salary || 0,
-      p.worker ? minWage : 0,   // erken aşamada fiilen ödenen: asgari ücret maliyeti
+      p.worker ? (p.base || minWage) : 0,   // fiilen ödenen taban (yarı zamanlıda daha düşük)
       p.founder || 0,
       makeRefCode(),
       joinDate
@@ -165,6 +166,75 @@ function run() {
       j.due, j.status === 'done' ? j.due : null);
   }
 
+  // --- şirket giderleri (son üç ay, faturalı)
+  const insertExpense = db.prepare(
+    `INSERT INTO expenses(category, description, amount, vat, supplier, spent_at, paid, machine_id, created_by, note)
+     VALUES(?,?,?,?,?,?,1,?,1,?)`
+  );
+  const daysAgo = (n) => {
+    const d = new Date();
+    d.setUTCDate(d.getUTCDate() - n);
+    return iso(d);
+  };
+  for (const e of [
+    ['Kira', 'Atölye kirası', 18000, 3600, 'Emlak Ltd.', 75, null],
+    ['Kira', 'Atölye kirası', 18000, 3600, 'Emlak Ltd.', 45, null],
+    ['Kira', 'Atölye kirası', 18000, 3600, 'Emlak Ltd.', 15, null],
+    ['Elektrik', 'Atölye elektrik faturası', 11500, 2300, 'Elektrik Dağıtım', 70, null],
+    ['Elektrik', 'Atölye elektrik faturası', 12800, 2560, 'Elektrik Dağıtım', 40, null],
+    ['Elektrik', 'Atölye elektrik faturası', 13200, 2640, 'Elektrik Dağıtım', 10, null],
+    ['Malzeme / Sarf', 'PLA / PETG filament (60 kg)', 24000, 4800, 'Filament Tedarik', 60, 1],
+    ['Malzeme / Sarf', 'Naylon ve ABS filament', 19500, 3900, 'Filament Tedarik', 25, 2],
+    ['Malzeme / Sarf', 'Reçine ve temizlik kimyasalı', 8600, 1720, 'Kimya Ltd.', 35, 3],
+    ['Bakım / Onarım', 'Nozzle ve kayış değişimi', 4200, 840, 'Teknik Servis', 50, 1],
+    ['Yedek parça', 'Reçine tankı (yedek)', 6800, 1360, 'Teknik Servis', 8, 3],
+    ['Muhasebe / Mali müşavir', 'Aylık muhasebe hizmeti', 7500, 1500, 'SMMM Bürosu', 65, null],
+    ['Muhasebe / Mali müşavir', 'Aylık muhasebe hizmeti', 7500, 1500, 'SMMM Bürosu', 35, null],
+    ['Muhasebe / Mali müşavir', 'Aylık muhasebe hizmeti', 7500, 1500, 'SMMM Bürosu', 5, null],
+    ['İnternet / Telefon', 'Fiber internet + hat', 2200, 440, 'Telekom', 30, null],
+    ['Sigorta', 'İşyeri ve makine sigortası', 9800, 0, 'Sigorta A.Ş.', 55, null],
+    ['Nakliye / Kargo', 'Müşteri sevkiyatları', 5400, 1080, 'Kargo', 20, null],
+    ['Yazılım / Lisans', 'Dilimleme ve CAD yazılımı', 3600, 720, 'Yazılım', 80, null],
+  ]) {
+    insertExpense.run(e[0], e[1], e[2], e[3], e[4], daysAgo(e[5]), e[6], null);
+  }
+
+  // --- faturalama ve tahsilat (biri gecikmiş, biri kısmi, biri kapanmış)
+  db.prepare('UPDATE jobs SET invoice_no=?, invoiced_at=?, due_days=30 WHERE id=6')
+    .run('2026-000118', daysAgo(58));
+  db.prepare('UPDATE jobs SET invoice_no=?, invoiced_at=?, due_days=30 WHERE id=7')
+    .run('2026-000121', daysAgo(95));
+  db.prepare('UPDATE jobs SET invoice_no=?, invoiced_at=?, due_days=45 WHERE id=8')
+    .run('2026-000109', daysAgo(120));
+  db.prepare('UPDATE jobs SET invoice_no=?, invoiced_at=?, due_days=30 WHERE id=1')
+    .run('2026-000140', daysAgo(12));
+  const insertPayment = db.prepare(
+    'INSERT INTO payments(job_id, amount, paid_at, method, created_by) VALUES(?,?,?,?,1)'
+  );
+  insertPayment.run(8, 21000, daysAgo(88), 'Havale/EFT');          // tam tahsil
+  insertPayment.run(6, 70000, daysAgo(40), 'Havale/EFT');          // kısmi
+  insertPayment.run(6, 20000, daysAgo(12), 'Havale/EFT');          // kısmi
+  insertPayment.run(1, 30000, daysAgo(5), 'Havale/EFT');           // avans
+
+  // --- belge arşivi (dosyasız kayıt yerine gerçek küçük dosyalar)
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const { UPLOAD_DIR } = require('./db');
+  const insertDoc = db.prepare(
+    'INSERT INTO documents(title, category, file_path, file_mime, file_size, uploaded_by, note) VALUES(?,?,?,?,?,1,?)'
+  );
+  for (const d of [
+    ['Ortaklar Sözleşmesi — taslak v3', 'Ortaklar sözleşmesi', 'Avukat incelemesi bekleniyor.'],
+    ['Esas Sözleşme — taslak', 'Esas sözleşme', 'Bağlam hükmü ve kurucu intifa maddesi dahil.'],
+    ['YK Kararı 2026/11 — reçine yazıcı bakımı', 'Yönetim kurulu kararı', null],
+    ['Bağımsız Değerleme Raporu', 'Eksper / değerleme raporu', 'Ekipman rayiç değeri tespiti.'],
+  ]) {
+    const name = `belge-demo-${Math.random().toString(36).slice(2, 10)}.txt`;
+    const body = `${d[0]}\n\nBu, demo amaçlı örnek bir belgedir. Gerçek belge değildir.\n`;
+    fs.writeFileSync(path.join(UPLOAD_DIR, name), body, 'utf8');
+    insertDoc.run(d[0], d[1], name, 'text/plain', Buffer.byteLength(body), d[2]);
+  }
+
   // --- güncel değerleme (ekipman rayiç farkıyla birim pay değeri 1 TL'nin üzerine çıkar)
   const fair = db.prepare('SELECT COALESCE(SUM(fair_value),0) AS n FROM machines').get().n;
   const book = db.prepare('SELECT COALESCE(SUM(purchase_price),0) AS n FROM machines').get().n;
@@ -188,9 +258,36 @@ function run() {
     'Ekipman rayiç değeri bağımsız eksper raporuna göre güncellendi.'
   );
 
+  // --- açık bir oylama (ortaklar oy kullanabilsin diye)
+  const voteInfo = db.prepare(
+    `INSERT INTO votes(title, body, status, quorum_pct, pass_pct, opens_at, closes_at, created_by)
+     VALUES(?,?,'open',50,50,?,?,1)`
+  ).run(
+    'Sıradaki makine yatırımı — hangi hat?',
+    'Baskı hattında doluluk %60 eşiğini geçti. Yönetim kurulu, sıradaki makine için üç seçeneği ' +
+    'ortakların görüşüne sunuyor:\n\n' +
+    '1) Dördüncü bir 3D printer (en düşük risk, mevcut müşteriye daha hızlı teslim)\n' +
+    '2) CNC router (yeni müşteri grubu, daha yüksek ciro, daha yüksek yatırım)\n' +
+    '3) Nakış makinesi (tamamen farklı bir pazar, elimizde henüz bağlantı yok)\n\n' +
+    'Yönetim kurulu 2. seçeneği öneriyor: elimizde iki somut CNC işi bağlantısı var. ' +
+    'Bu teklifi onaylıyor musunuz?',
+    R.today(),
+    daysFromNow(21)
+  );
+  const castBallot = db.prepare(
+    'INSERT INTO vote_ballots(vote_id, user_id, choice, shares) VALUES(?,?,?,?)'
+  );
+  for (const [email, choice] of [
+    ['elif@demo.local', 'yes'], ['burak@demo.local', 'yes'],
+    ['mehmet@demo.local', 'yes'], ['zeynep@demo.local', 'no'],
+  ]) {
+    castBallot.run(voteInfo.lastInsertRowid, ids[email], choice, R.userShares(ids[email]));
+  }
+
   // --- geçmiş kâr dağıtımı (şelale motoruyla hesaplanır)
-  const gross = 340000;
-  const labor = R.workingPartnerLabor(3);
+  const gp = R.grossProfitFor(null, null, 3);
+  const gross = gp.gross;
+  const labor = R.workingPartnerLabor(3, gross);
   const c = R.computeDistribution({ grossProfit: gross, workingPartnerCost: labor.paid });
   const dist = db.prepare(
     `INSERT INTO distributions(period_label, gross_profit, working_partner_cost, net_profit,

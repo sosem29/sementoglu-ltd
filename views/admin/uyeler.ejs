@@ -61,10 +61,14 @@
                 <div class="field"><label>Piyasa ücreti (TL/ay)</label>
                   <input type="text" name="monthly_salary" value="<%= u.monthly_salary %>">
                   <div class="help">Bu işin piyasadaki karşılığı</div></div>
-                <div class="field"><label>Fiilen ödenen (TL/ay)</label>
+                <div class="field"><label>Taban ücret (TL/ay)</label>
                   <input type="text" name="monthly_salary_paid" value="<%= u.monthly_salary_paid %>">
-                  <div class="help">Erken aşamada asgari ücret maliyeti. Aradaki fark
-                    ertelenmiş emek alacağı olarak birikir.</div></div>
+                  <div class="help">Asgari ücretin işverene maliyeti. Prim bunun altında kalırsa tabana tamamlanır.</div></div>
+                <div class="field"><label>Prim tavanı katsayısı</label>
+                  <input type="text" name="prim_cap_multiplier" value="<%= u.prim_cap_multiplier || '' %>"
+                         placeholder="varsayılan <%= settings.prim_cap_multiplier %>">
+                  <div class="help">Kalifiye farkı için kişiye özel tavan. Boş = varsayılan.
+                    Tavan = taban × katsayı. Değişiklik yönetim kurulu kararıyla yapılır.</div></div>
               </div>
               <div class="field"><label class="check">
                 <input type="checkbox" name="is_founder" value="1" <%= u.is_founder ? 'checked' : '' %>>

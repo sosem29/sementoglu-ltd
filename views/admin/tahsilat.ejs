@@ -1,0 +1,162 @@
+<%- include('../partials/head') %>
+
+<div class="page-head">
+  <div><h1>Tahsilat ve alacaklar</h1>
+    <div class="sub">"Ciro var, kasa boş" durumunu görünür kılar — küçük atölyelerin en sık batma sebebi</div></div>
+</div>
+
+<div class="grid g4" style="margin-bottom:1rem">
+  <div class="stat accent"><div class="label">Kasa / banka</div>
+    <div class="value"><%= money(cash.balance) %> <small>TL</small></div>
+    <div class="foot">giren <%= money(cash.inflow) %> − çıkan <%= money(cash.outflow) %></div></div>
+  <div class="stat"><div class="label">Tahsil edilen</div>
+    <div class="value"><%= money(rec.totalCollected) %> <small>TL</small></div>
+    <div class="foot">tüm işler</div></div>
+  <div class="stat"><div class="label">Açık alacak</div>
+    <div class="value"><%= money(rec.totalOutstanding) %> <small>TL</small></div>
+    <div class="foot"><%= rec.rows.length %> işte bekleyen</div></div>
+  <div class="stat"><div class="label">90 günü geçen</div>
+    <div class="value" style="color:<%= rec.buckets.d90plus > 0 ? 'var(--err)' : 'inherit' %>">
+      <%= money(rec.buckets.d90plus) %> <small>TL</small></div>
+    <div class="foot">tahsil riski yüksek</div></div>
+</div>
+
+<div class="card">
+  <div class="card-head"><h2>Alacak yaşlandırma</h2></div>
+  <% const tot = rec.totalOutstanding || 1; %>
+  <div class="fall-bar" aria-hidden="true">
+    <span style="width:<%= (rec.buckets.current / tot * 100).toFixed(1) %>%;background:var(--ok)"></span>
+    <span style="width:<%= (rec.buckets.d30 / tot * 100).toFixed(1) %>%;background:#b0a020"></span>
+    <span style="width:<%= (rec.buckets.d60 / tot * 100).toFixed(1) %>%;background:#c07a10"></span>
+    <span style="width:<%= (rec.buckets.d90 / tot * 100).toFixed(1) %>%;background:#c2551a"></span>
+    <span style="width:<%= (rec.buckets.d90plus / tot * 100).toFixed(1) %>%;background:var(--err)"></span>
+  </div>
+  <div class="table-scroll" style="margin-top:.8rem"><table>
+    <thead><tr><th>Vadesi gelmemiş</th><th>1–30 gün</th><th>31–60 gün</th><th>61–90 gün</th><th>90+ gün</th></tr></thead>
+    <tbody><tr>
+      <td class="num"><%= money(rec.buckets.current) %></td>
+      <td class="num"><%= money(rec.buckets.d30) %></td>
+      <td class="num"><%= money(rec.buckets.d60) %></td>
+      <td class="num"><%= money(rec.buckets.d90) %></td>
+      <td class="num"><strong><%= money(rec.buckets.d90plus) %></strong></td>
+    </tr></tbody>
+  </table></div>
+</div>
+
+<div class="grid g2">
+  <div class="card">
+    <div class="card-head"><h2>Tahsilat gir</h2></div>
+    <form method="post" action="/admin/tahsilat">
+      <div class="field"><label>İş</label>
+        <select name="job_id" required>
+          <option value="">— iş seçin —</option>
+          <% jobs.forEach(function (j) { %>
+            <option value="<%= j.id %>">#<%= j.id %> · <%= j.title %> (<%= j.customer || '—' %>) — <%= money(j.revenue) %> TL</option>
+          <% }) %>
+        </select></div>
+      <div class="row">
+        <div class="field"><label>Tutar</label><input type="text" name="amount" required></div>
+        <div class="field"><label>Tarih</label>
+          <input type="date" name="paid_at" value="<%= new Date().toISOString().slice(0,10) %>"></div>
+        <div class="field"><label>Yöntem</label>
+          <select name="method"><option>Havale/EFT</option><option>Nakit</option><option>Çek</option><option>Kredi kartı</option></select></div>
+      </div>
+      <button class="btn primary" type="submit">Tahsilatı kaydet</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Fatura bilgisi</h2></div>
+    <p class="hint" style="margin-top:-.3rem">Vade buradan başlar — girilmezse gecikme hesaplanamaz.</p>
+    <form method="post" action="/admin/tahsilat">
+      <input type="hidden" name="action" value="invoice">
+      <div class="field"><label>İş</label>
+        <select name="job_id" required>
+          <option value="">— iş seçin —</option>
+          <% jobs.forEach(function (j) { %>
+            <option value="<%= j.id %>">#<%= j.id %> · <%= j.title %><%= j.invoice_no ? ' (fatura: ' + j.invoice_no + ')' : '' %></option>
+          <% }) %>
+        </select></div>
+      <div class="row">
+        <div class="field"><label>Fatura no</label><input type="text" name="invoice_no"></div>
+        <div class="field"><label>Fatura tarihi</label>
+          <input type="date" name="invoiced_at" value="<%= new Date().toISOString().slice(0,10) %>"></div>
+        <div class="field"><label>Vade (gün)</label><input type="number" name="due_days" value="30"></div>
+      </div>
+      <button class="btn" type="submit">Kaydet</button>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head"><h2>Açık alacaklar</h2></div>
+  <% if (rec.rows.length === 0) { %>
+    <div class="empty">Açık alacak yok — bütün işlerin parası tahsil edilmiş.</div>
+  <% } else { %>
+  <div class="table-scroll"><table>
+    <thead><tr><th>#</th><th>İş / müşteri</th><th class="num">Ciro</th><th class="num">Tahsil</th>
+      <th class="num">Kalan</th><th>Vade</th><th>Gecikme</th></tr></thead>
+    <tbody>
+      <% rec.rows.forEach(function (r) { %>
+      <tr>
+        <td class="mono">#<%= r.job.id %></td>
+        <td><strong><%= r.title %></strong><br><span class="hint"><%= r.customer || '—' %></span></td>
+        <td class="num"><%= money(r.revenue) %></td>
+        <td class="num"><%= money(r.collected) %></td>
+        <td class="num"><strong><%= money(r.outstanding) %></strong></td>
+        <td><%= r.dueDate ? fmtDate(r.dueDate) : '<span class="hint">fatura girilmemiş</span>' %></td>
+        <td>
+          <% if (!r.dueDate) { %><span class="hint">—</span>
+          <% } else if (r.overdueDays <= 0) { %><span class="badge ok">vadesinde</span>
+          <% } else { %>
+            <span class="badge <%= r.overdueDays > 60 ? 'err' : 'warn' %>"><%= r.overdueDays %> gün</span>
+          <% } %>
+        </td>
+      </tr>
+      <% }) %>
+    </tbody>
+  </table></div>
+  <% } %>
+</div>
+
+<div class="grid g2">
+  <div class="card">
+    <div class="card-head"><h2>Kasa hareketleri özeti</h2></div>
+    <ul class="waterfall">
+      <li><span>Toplanan sermaye</span><span class="n"><%= money(cash.capital) %> TL</span></li>
+      <li><span>İş tahsilatları</span><span class="n"><%= money(cash.collected) %> TL</span></li>
+      <li><span>Devirden şirkete kalan</span><span class="n"><%= money(cash.transferIn) %> TL</span></li>
+      <li class="sum"><span>= Toplam giren</span><span class="n"><%= money(cash.inflow) %> TL</span></li>
+      <li class="minus"><span>− Ödenen giderler (KDV dahil)</span><span class="n">−<%= money(cash.expensesPaid) %> TL</span></li>
+      <li class="minus"><span>− İş maliyetleri</span><span class="n">−<%= money(cash.jobCosts) %> TL</span></li>
+      <li class="minus"><span>− Ortak ücretleri</span><span class="n">−<%= money(cash.salaries) %> TL</span></li>
+      <li class="minus"><span>− Ödenen kâr dağıtımı</span><span class="n">−<%= money(cash.distributed) %> TL</span></li>
+      <li class="minus"><span>− Nakit emek ödemesi</span><span class="n">−<%= money(cash.deferredCash) %> TL</span></li>
+      <li class="sum"><span>= Kasa / banka bakiyesi</span><span class="n"><%= money(cash.balance) %> TL</span></li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Son tahsilatlar</h2></div>
+    <% if (payments.length === 0) { %><div class="empty">Kayıt yok.</div><% } else { %>
+    <div class="table-scroll"><table>
+      <thead><tr><th>Tarih</th><th>İş</th><th class="num">Tutar</th><th>Yöntem</th><th></th></tr></thead>
+      <tbody>
+        <% payments.forEach(function (p) { %>
+        <tr>
+          <td class="mono"><%= fmtDate(p.paid_at) %></td>
+          <td><%= p.title %><br><span class="hint"><%= p.customer || '' %></span></td>
+          <td class="num"><%= money(p.amount) %></td>
+          <td><%= p.method || '—' %></td>
+          <td><form method="post" action="/admin/tahsilat" data-confirm="Tahsilat kaydı silinecek. Emin misiniz?">
+            <input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<%= p.id %>">
+            <button class="btn sm danger" type="submit">Sil</button></form></td>
+        </tr>
+        <% }) %>
+      </tbody>
+    </table></div>
+    <% } %>
+  </div>
+</div>
+
+<%- include('../partials/foot') %>

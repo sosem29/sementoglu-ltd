@@ -12,20 +12,96 @@
       <div class="field"><label>Dönem etiketi</label>
         <input type="text" name="period_label" value="<%= q.period_label %>" placeholder="<%= new Date().getFullYear() %> 1. çeyrek"></div>
       <div class="row">
-        <div class="field"><label>Brüt kâr (TL)</label>
-          <input type="text" name="gross" value="<%= q.gross || '' %>" required placeholder="180000">
-          <div class="help">Ortak ücretleri düşülmeden önceki dönem kârı.</div></div>
-        <div class="field"><label>Dönem uzunluğu (ay)</label>
+        <div class="field"><label>Dönem başlangıcı</label><input type="date" name="from" value="<%= q.from %>"></div>
+        <div class="field"><label>Dönem bitişi</label><input type="date" name="to" value="<%= q.to %>"></div>
+        <div class="field"><label>Uzunluk (ay)</label>
           <input type="number" name="months" value="<%= q.months %>" min="1" max="12"></div>
       </div>
+
+      <div class="note" style="border:1px solid var(--border);border-left:3px solid var(--brand);
+                  background:var(--surface-2);padding:.85rem;margin-bottom:.9rem;font-size:.9rem">
+        <strong>Brüt kâr kayıtlardan hesaplandı: <%= money(gp.gross) %> TL</strong><br>
+        <span class="hint">
+          <%= fmtDate(gp.from) %> – <%= fmtDate(gp.to) %><%= gp.autoRange ? ' (son ' + q.months + ' ay)' : '' %> ·
+          gelir <%= money(gp.revenue) %> − iş maliyeti <%= money(gp.expenses.jobCost) %>
+          − şirket gideri <%= money(gp.expenses.overhead) %></span>
+        <a href="/admin/giderler" style="margin-left:.4rem">Giderleri gör</a>
+      </div>
+
+      <% if (labor.model === 'prim' && labor.floorExceedsProfit) { %>
+      <div class="alert err">
+        <strong>Dikkat: taban ücretler brüt kârı aşıyor.</strong>
+        Dönem brüt kârı <%= money(gp.gross) %> TL, ödenmesi zorunlu taban ücret toplamı
+        <%= money(labor.floorTotal) %> TL. Taban kanunen ödenmek zorundadır (İş Kanunu m.39),
+        yani şirket bu dönemde bordrodan zarar ediyor.
+        <% if (labor.coverageRatio !== null) { %>
+          Kâr, taban ücretin yalnız %<%= (labor.coverageRatio * 100).toFixed(0) %>'ini karşılıyor.
+        <% } %>
+        Ya iş hacmi artmalı, ya çalışan ortak sayısı gözden geçirilmeli.
+      </div>
+      <% } %>
+
+      <% if (labor.model === 'prim' && !labor.primActive && labor.primBreakeven) { %>
+      <div class="alert warn">
+        <strong>Prim bu dönemde ödenmiyor — herkes tabanda.</strong>
+        Havuz brüt kârın %<%= labor.poolPct %>'i olduğu için prim, ancak dönem brüt kârı
+        <strong><%= money(labor.primBreakeven) %> TL</strong>'yi aştığında tabanı geçer.
+        Bu eşiğin altında model, sabit taban ücretten farksız çalışır.
+        Primin fiilen işlemesini istiyorsanız havuz oranını yükseltin ya da
+        "garanti + prim" modeline geçin (taban her hâlükârda ödenir, prim üstüne eklenir).
+      </div>
+      <% } %>
+
+      <details class="inline" style="margin-bottom:.9rem">
+        <summary>Brüt kârı elle geçersiz kıl</summary>
+        <div class="field" style="margin-top:.5rem">
+          <input type="text" name="gross" value="<%= q.gross %>">
+          <div class="help">Yalnız kayıtlarda olmayan bir kalem varsa kullanın; gerekçesini nota yazın.
+            Elle girilen değer denetim izine düşer.</div>
+        </div>
+      </details>
+
       <div class="field"><label>Çalışan ortak ücretleri (TL)</label>
         <input type="text" name="salaries" value="<%= q.salaries %>">
         <div class="help">
-          <%= workers.length %> çalışan ortak · <%= q.months %> ay için önerilen: <strong><%= money(labor.paid) %> TL</strong>.
-          Bu tutar kâr payından <em>önce</em> gider olarak düşülür.
+          <% if (labor.model === 'prim') { %>
+            <strong>Prim usulü:</strong> havuz = brüt kârın %<%= labor.poolPct %>'i =
+            <strong><%= money(labor.pool) %> TL</strong>, <%= labor.workerCount %> çalışana bölünür
+            (kişi başı <%= money(labor.share) %> TL). Taban altında kalırsa tabana tamamlanır.
+            Dönem toplamı: <strong><%= money(labor.paid) %> TL</strong>.
+          <% } else { %>
+            <%= workers.length %> çalışan ortak · önerilen <strong><%= money(labor.paid) %> TL</strong>.
+          <% } %>
         </div></div>
       <button class="btn" type="submit">Hesapla</button>
     </form>
+
+    <% if (labor.model === 'prim' && labor.lines.length) { %>
+    <div class="table-scroll" style="margin-top:1rem"><table>
+      <thead><tr><th>Çalışan ortak</th><th class="num">Taban</th><th class="num">Tavan</th>
+        <th class="num">Ham prim</th><th class="num">Ödenen</th><th>Durum</th></tr></thead>
+      <tbody>
+        <% labor.lines.forEach(function (l) { %>
+        <tr>
+          <td><%= l.user.name %></td>
+          <td class="num"><%= money(l.floor) %></td>
+          <td class="num"><%= money(l.cap) %><br><span class="hint"><%= l.capMult %>×</span></td>
+          <td class="num"><%= money(l.primRaw) %></td>
+          <td class="num"><strong><%= money(l.total) %></strong></td>
+          <td>
+            <% if (l.capped) { %><span class="badge warn">tavana takıldı</span>
+            <% } else if (l.topUp > 0) { %><span class="badge info">tabana tamamlandı</span>
+            <% } else { %><span class="badge ok">prim ödendi</span><% } %>
+          </td>
+        </tr>
+        <% }) %>
+      </tbody>
+    </table></div>
+    <% if (labor.cappedAway > 0) { %>
+      <p class="hint" style="margin-top:.5rem">Tavan sayesinde şirkette kalan:
+        <strong><%= money(labor.cappedAway) %> TL</strong> — bu tutar kâr şelalesine girer.</p>
+    <% } %>
+    <% } %>
 
     <% if (workers.length === 0) { %>
       <div class="alert warn" style="margin-top:1rem">
@@ -82,12 +158,20 @@
       <li class="sum"><span>= Paylara oranla dağıtılacak</span><span class="n"><%= money(preview.toShareholders) %> TL</span></li>
       <li><span>Pay başına<span class="why"><%= int(preview.shares) %> pay üzerinden</span></span>
         <span class="n"><%= preview.perShare.toFixed(4) %> TL</span></li>
+      <li class="minus"><span>− Kâr payı stopajı (%<%= withholdingPct %>)
+        <span class="why">Şirket kaynağında keser; ortağın hesabına net tutar yatar.
+          Oranı mali müşavirden teyit edip Ayarlar'dan güncelleyin.</span></span>
+        <span class="n">−<%= money((preview.toShareholders + preview.founderUsufruct) * withholdingPct / 100) %> TL</span></li>
+      <li class="sum"><span>= Ortakların eline geçen (net)</span>
+        <span class="n"><%= money((preview.toShareholders + preview.founderUsufruct) * (1 - withholdingPct / 100)) %> TL</span></li>
     </ul>
 
     <form method="post" action="/admin/dagitim" style="margin-top:1rem">
-      <input type="hidden" name="gross" value="<%= q.gross %>">
+      <input type="hidden" name="gross" value="<%= manualOverride ? q.gross : '' %>">
       <input type="hidden" name="salaries" value="<%= q.salaries %>">
       <input type="hidden" name="months" value="<%= q.months %>">
+      <input type="hidden" name="from" value="<%= q.from %>">
+      <input type="hidden" name="to" value="<%= q.to %>">
       <input type="hidden" name="period_label" value="<%= q.period_label %>">
       <div class="field"><label>Not</label><input type="text" name="note" placeholder="Genel kurul kararı no vb."></div>
       <button class="btn primary" type="submit">Bu dağıtımı taslak olarak kaydet</button>
@@ -102,7 +186,7 @@
   <div class="table-scroll"><table>
     <thead><tr><th>Ortak</th><th class="num">Pay</th><th class="num">Oran</th>
       <th class="num">Kâr payı</th><th class="num">İntifa</th><th class="num">Ücret</th>
-      <th class="num">Ertelenen</th><th class="num">Eline geçen</th></tr></thead>
+      <th class="num">Ertelenen</th><th class="num">Stopaj</th><th class="num">Eline geçen (net)</th></tr></thead>
     <tbody>
       <% partners.forEach(function (p) {
            const div = p.shares * preview.perShare;
@@ -120,7 +204,8 @@
         <td class="num"><%= usu ? money(usu) : '—' %></td>
         <td class="num"><%= sal ? money(sal) : '—' %></td>
         <td class="num"><%= def ? money(def) : '—' %></td>
-        <td class="num"><strong><%= money(div + usu + sal) %> TL</strong></td>
+        <td class="num"><%= money((div + usu) * withholdingPct / 100) %></td>
+        <td class="num"><strong><%= money((div + usu) * (1 - withholdingPct / 100) + sal) %> TL</strong></td>
       </tr>
       <% }) %>
     </tbody>

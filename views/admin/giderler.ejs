@@ -1,0 +1,130 @@
+<%- include('../partials/head') %>
+
+<div class="page-head">
+  <div><h1>Şirket giderleri</h1>
+    <div class="sub">Her kalem faturasıyla birlikte · brüt kâr artık elle yazılmıyor, buradan hesaplanıyor</div></div>
+</div>
+
+<div class="grid g4" style="margin-bottom:1rem">
+  <div class="stat"><div class="label">Dönem geliri</div>
+    <div class="value"><%= money(gp.revenue) %> <small>TL</small></div>
+    <div class="foot">iş emirlerinin cirosu</div></div>
+  <div class="stat"><div class="label">İş maliyeti</div>
+    <div class="value"><%= money(gp.expenses.jobCost) %> <small>TL</small></div>
+    <div class="foot">malzeme, doğrudan maliyet</div></div>
+  <div class="stat"><div class="label">Şirket gideri</div>
+    <div class="value"><%= money(gp.expenses.overhead) %> <small>TL</small></div>
+    <div class="foot">kira, elektrik, muhasebe…</div></div>
+  <div class="stat accent"><div class="label">Brüt kâr</div>
+    <div class="value"><%= money(gp.gross) %> <small>TL</small></div>
+    <div class="foot">gelir − gider · ortak ücreti hariç</div></div>
+</div>
+
+<div class="card">
+  <div class="card-head"><h2>Dönem filtresi</h2></div>
+  <form method="get" action="/admin/giderler">
+    <div class="row">
+      <div class="field"><label>Başlangıç</label><input type="date" name="from" value="<%= q.from %>"></div>
+      <div class="field"><label>Bitiş</label><input type="date" name="to" value="<%= q.to %>"></div>
+      <div class="field" style="display:flex;align-items:flex-end">
+        <button class="btn" type="submit">Filtrele</button></div>
+    </div>
+  </form>
+</div>
+
+<div class="grid g2">
+  <div class="card">
+    <div class="card-head"><h2>Gider ekle</h2></div>
+    <form method="post" action="/admin/giderler" enctype="multipart/form-data">
+      <div class="row">
+        <div class="field"><label>Kategori</label>
+          <select name="category">
+            <% categories.forEach(function (c) { %><option value="<%= c %>"><%= c %></option><% }) %>
+          </select></div>
+        <div class="field"><label>Tarih</label>
+          <input type="date" name="spent_at" value="<%= new Date().toISOString().slice(0,10) %>"></div>
+      </div>
+      <div class="field"><label>Açıklama</label>
+        <input type="text" name="description" required placeholder="Örn. Şubat ayı atölye kirası"></div>
+      <div class="row">
+        <div class="field"><label>Tutar (KDV hariç)</label><input type="text" name="amount" required placeholder="12000"></div>
+        <div class="field"><label>KDV</label><input type="text" name="vat" placeholder="2400"></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>Tedarikçi</label><input type="text" name="supplier"></div>
+        <div class="field"><label>İlgili makine <span class="opt">(varsa)</span></label>
+          <select name="machine_id">
+            <option value="">— genel gider —</option>
+            <% machines.forEach(function (m) { %><option value="<%= m.id %>"><%= m.name %></option><% }) %>
+          </select></div>
+      </div>
+      <div class="field"><label>Fatura / fiş</label>
+        <input type="file" name="receipt" accept="image/*,application/pdf">
+        <div class="help">JPG, PNG, WEBP veya PDF · en fazla 8 MB. Ortaklar giderin belgeli olduğunu görür.</div></div>
+      <div class="field"><label class="check"><input type="checkbox" name="paid" value="1" checked> Ödendi</label></div>
+      <button class="btn primary" type="submit">Gideri kaydet</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Kategori dağılımı</h2></div>
+    <% if (summary.byCategory.length === 0) { %>
+      <div class="empty">Bu dönemde gider kaydı yok.</div>
+    <% } else { %>
+      <% const max = Math.max(...summary.byCategory.map(c => c.total)); %>
+      <% summary.byCategory.forEach(function (c) { %>
+        <div class="bar-label" style="margin-top:.7rem">
+          <span><%= c.category %> <span class="hint">(<%= c.adet %> kayıt)</span></span>
+          <span><%= money(c.total) %> TL</span>
+        </div>
+        <div class="bar"><span style="width:<%= ((c.total / max) * 100).toFixed(1) %>%"></span></div>
+      <% }) %>
+      <dl class="kv" style="margin-top:1.2rem">
+        <dt><strong>Toplam şirket gideri</strong></dt><dd><strong><%= money(summary.overhead) %> TL</strong></dd>
+      </dl>
+    <% } %>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head"><h2>Gider kayıtları</h2><div class="spacer"></div>
+    <span class="badge"><%= expenses.length %> kayıt</span></div>
+  <% if (expenses.length === 0) { %>
+    <div class="empty">Kayıt yok.</div>
+  <% } else { %>
+  <div class="table-scroll"><table>
+    <thead><tr><th>Tarih</th><th>Kategori</th><th>Açıklama</th><th>Tedarikçi</th>
+      <th class="num">Tutar</th><th class="num">KDV</th><th>Durum</th><th>Fatura</th><th></th></tr></thead>
+    <tbody>
+      <% expenses.forEach(function (e) { %>
+      <tr>
+        <td class="mono"><%= fmtDate(e.spent_at) %></td>
+        <td><span class="badge"><%= e.category %></span></td>
+        <td><%= e.description %>
+          <% if (e.machine_name) { %><br><span class="hint"><%= e.machine_name %></span><% } %></td>
+        <td><%= e.supplier || '—' %></td>
+        <td class="num"><strong><%= money(e.amount) %></strong></td>
+        <td class="num"><%= money(e.vat) %></td>
+        <td>
+          <form method="post" action="/admin/giderler" style="display:inline">
+            <input type="hidden" name="action" value="toggle_paid"><input type="hidden" name="id" value="<%= e.id %>">
+            <button class="badge <%= e.paid ? 'ok' : 'warn' %>" type="submit"
+                    style="border:0;cursor:pointer;font-family:inherit">
+              <%= e.paid ? 'Ödendi' : 'Ödenmedi' %></button>
+          </form>
+        </td>
+        <td><% if (e.receipt_path) { %><a href="/admin/gider-fatura/<%= e.id %>" target="_blank">Aç</a><% } else { %>
+          <span class="hint">yok</span><% } %></td>
+        <td>
+          <form method="post" action="/admin/giderler" data-confirm="Gider silinecek. Emin misiniz?">
+            <input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<%= e.id %>">
+            <button class="btn sm danger" type="submit">Sil</button></form>
+        </td>
+      </tr>
+      <% }) %>
+    </tbody>
+  </table></div>
+  <% } %>
+</div>
+
+<%- include('../partials/foot') %>

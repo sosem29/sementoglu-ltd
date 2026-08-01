@@ -113,6 +113,47 @@
     </div>
 
     <div class="card">
+      <div class="card-head"><h2>Ücretlendirme — prim usulü</h2></div>
+      <p class="hint" style="margin-top:-.4rem">
+        Ödenen = <strong>max( taban , min( prim payı , kişiye özel tavan ) )</strong>.
+        Taban kanunen zorunludur (İş Kanunu m.39) — prim tabanın altında kalırsa şirket tamamlar.
+      </p>
+      <div class="row">
+        <div class="field"><label>Model</label>
+          <select name="compensation_model">
+            <option value="prim" <%= s.compensation_model === 'prim' ? 'selected' : '' %>>Mahsuplu prim</option>
+            <option value="salary" <%= s.compensation_model === 'salary' ? 'selected' : '' %>>Sabit maaş + ertelenmiş alacak</option>
+          </select></div>
+        <div class="field"><label>Prim havuzu (brüt kârın %'si)</label>
+          <input type="number" name="prim_pool_pct" value="<%= s.prim_pool_pct %>">
+          <div class="help">Çalışan sayısına eşit bölünür</div></div>
+        <div class="field"><label>Varsayılan tavan katsayısı</label>
+          <input type="text" name="prim_cap_multiplier" value="<%= s.prim_cap_multiplier %>">
+          <div class="help">Kişi başı tavan = taban × bu sayı. Kişiye özel değer Üyeler ekranından girilir.</div></div>
+      </div>
+      <div class="field"><label>Kâr payı stopajı (%)</label>
+        <input type="number" name="withholding_tax_pct" value="<%= s.withholding_tax_pct %>">
+        <div class="help">Oran mevzuatla değişir — mali müşavirden teyit edip güncelleyin.</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Fiyatlama varsayılanları</h2></div>
+      <div class="row">
+        <div class="field"><label>Elektrik (TL/kWh)</label>
+          <input type="text" name="price_electricity_kwh" value="<%= s.price_electricity_kwh %>"></div>
+        <div class="field"><label>İşçilik (TL/saat)</label>
+          <input type="text" name="price_labor_hour" value="<%= s.price_labor_hour %>"></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>Genel gider payı (TL/saat)</label>
+          <input type="text" name="price_overhead_hour" value="<%= s.price_overhead_hour %>">
+          <div class="help">Kira, internet, muhasebe, sigorta</div></div>
+        <div class="field"><label>Hedef kâr marjı (%)</label>
+          <input type="number" name="price_target_margin_pct" value="<%= s.price_target_margin_pct %>"></div>
+      </div>
+    </div>
+
+    <div class="card">
       <div class="card-head"><h2>Madde 7 — Yönetim</h2></div>
       <div class="row">
         <div class="field"><label>Yönetim kurulu üye sayısı</label><input type="number" name="board_size" value="<%= s.board_size %>"></div>

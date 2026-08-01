@@ -1,0 +1,85 @@
+<%- include('../partials/head') %>
+
+<div class="page-head">
+  <div><h1>Fiyatlama yardımcısı</h1>
+    <div class="sub">Yanlış fiyatlama atölyelerin bir numaralı batma sebebi — göz kararı yerine kalem kalem hesap</div></div>
+</div>
+
+<div class="grid g2">
+  <div class="card">
+    <div class="card-head"><h2>İş bilgileri</h2></div>
+    <form method="get" action="/admin/fiyatlama">
+      <div class="row">
+        <div class="field"><label>Makine saati</label>
+          <input type="text" name="hours" value="<%= q.hours %>" required placeholder="8">
+          <div class="help">Baskı/işleme süresi</div></div>
+        <div class="field"><label>Makine</label>
+          <select name="machine_id">
+            <option value="">— seçilmedi —</option>
+            <% machines.forEach(function (m) { %>
+              <option value="<%= m.id %>" <%= String(q.machine_id) === String(m.id) ? 'selected' : '' %>><%= m.name %></option>
+            <% }) %>
+          </select>
+          <div class="help">Amortisman payı buradan hesaplanır</div></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>Malzeme maliyeti (TL)</label>
+          <input type="text" name="material" value="<%= q.material %>" placeholder="450">
+          <div class="help">Filament, reçine, sarf</div></div>
+        <div class="field"><label>Makine gücü (kW)</label>
+          <input type="text" name="power" value="<%= q.power %>" placeholder="1.5">
+          <div class="help">Elektrik maliyeti için</div></div>
+        <div class="field"><label>Kâr marjı (%)</label>
+          <input type="text" name="margin" value="<%= q.margin %>" placeholder="<%= settings.price_target_margin_pct %>">
+          <div class="help">Boş = varsayılan %<%= settings.price_target_margin_pct %></div></div>
+      </div>
+      <button class="btn primary" type="submit">Hesapla</button>
+    </form>
+
+    <div class="note" style="margin-top:1rem;border:1px solid var(--border);border-left:3px solid var(--muted);padding:.9rem;font-size:.88rem">
+      <strong>Varsayılan birim maliyetler</strong> (Ayarlar'dan değiştirilir):<br>
+      Elektrik <%= settings.price_electricity_kwh %> TL/kWh ·
+      işçilik <%= money(settings.price_labor_hour) %> TL/saat ·
+      genel gider payı <%= money(settings.price_overhead_hour) %> TL/saat.<br>
+      Amortisman, makinenin alım bedeli ÷ (aylık kapasite × 60 ay) olarak hesaplanır —
+      yani 5 yıllık faydalı ömür varsayımı.
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Teklif</h2></div>
+    <% if (!quote) { %>
+      <div class="empty">Saat ve makine girip "Hesapla" deyin.</div>
+    <% } else { %>
+      <div class="stat accent" style="margin-bottom:1rem">
+        <div class="label">Önerilen teklif fiyatı</div>
+        <div class="value"><%= money(quote.price) %> <small>TL</small></div>
+        <div class="foot">maliyet <%= money(quote.cost) %> TL · kâr <%= money(quote.profit) %> TL (%<%= quote.margin %>)</div>
+      </div>
+
+      <ul class="waterfall">
+        <li><span>Amortisman<span class="why"><%= quote.machine ? quote.machine.name : 'makine seçilmedi' %></span></span>
+          <span class="n"><%= money(quote.depreciationPerHour) %> /sa</span></li>
+        <li><span>Elektrik</span><span class="n"><%= money(quote.electricityPerHour) %> /sa</span></li>
+        <li><span>İşçilik</span><span class="n"><%= money(quote.laborPerHour) %> /sa</span></li>
+        <li><span>Genel gider payı<span class="why">Kira, internet, muhasebe, sigorta</span></span>
+          <span class="n"><%= money(quote.overheadPerHour) %> /sa</span></li>
+        <li class="sum"><span>= Saat maliyeti</span><span class="n"><%= money(quote.perHour) %> /sa</span></li>
+        <li><span>× <%= quote.hours %> saat</span><span class="n"><%= money(quote.timeCost) %> TL</span></li>
+        <li><span>+ Malzeme</span><span class="n"><%= money(quote.material) %> TL</span></li>
+        <li class="sum"><span>= Toplam maliyet</span><span class="n"><%= money(quote.cost) %> TL</span></li>
+        <li><span>Kâr marjı %<%= quote.margin %><span class="why">Satış fiyatı üzerinden: fiyat = maliyet ÷ (1 − marj)</span></span>
+          <span class="n"><%= money(quote.profit) %> TL</span></li>
+        <li class="sum"><span>= TEKLİF</span><span class="n"><%= money(quote.price) %> TL</span></li>
+      </ul>
+
+      <div class="alert warn" style="margin-top:1rem">
+        <strong>Kontrol edin:</strong> bu fiyat yalnız doğrudan maliyetleri kapsar.
+        Yeniden basım riski, kargo, ambalaj, tasarım/dosya hazırlama süresi ve tahsilat gecikmesi
+        ayrıca düşünülmeli. Kısa teslimli işlerde ek fiyat isteyin.
+      </div>
+    <% } %>
+  </div>
+</div>
+
+<%- include('../partials/foot') %>
